@@ -36,7 +36,7 @@ const Game = (() => {
   let ren, scene, cam, comp, bloomP, world, el, ok = false, running = true, quality = 0;
   const hero = { pos: V(0, 60, 0), yaw: 0, pitch: 0, roll: 0, speed: 0, turn: 0, q: new T.Quaternion() };
   let dr = null, skin = 0, mode = 'title', frozen = false, inset = { l: 0, t: 0, r: 0, b: 0 }, ins = { l: 0, t: 0, r: 0, b: 0 }, total = 0, shake = 0;
-  const input = { x: 0, y: 0, boost: 0, keys: {}, idle: 9, drag: null };
+  const input = { x: 0, y: 0, boost: 0, kx: 0, freeX: 0, freeY: 0, keys: {}, drag: null };
   const time = K.time, camPos = V(0, 70, 60), camAt = V(), tmp = V(), tmp2 = V();
 
   // ---------- Искры ----------
@@ -124,22 +124,48 @@ const Game = (() => {
   function freeStuff() { clearLeg(); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = R(190, 660), p = V(Math.sin(a) * r, R(26, 80), Math.cos(a) * r); if (i % 2) for (let k = 0; k < 3; k++) addBalloon(p.clone().add(V(R(-14, 14), R(-6, 6), R(-14, 14))), i + k); else { p.y = Math.max(p.y, World.height(p.x, p.z) + 14); const m = new T.Mesh(ringG, ringM); m.position.copy(p); m.rotation.y = a + Math.PI / 2; scene.add(m); rings.push({ m, i: i / 2 }); } } }
 
   function fire() {
-    if (frozen || mode !== 'fly') return; Snd.on(); input.idle = Math.min(input.idle, 1);
+    if (frozen || mode !== 'fly') return; Snd.on();
     const f = V(Math.sin(hero.yaw), hero.pitch, Math.cos(hero.yaw)); let best = null, bs = .55;
     for (const b of balloons) { if (b.hit) continue; tmp.copy(b.m.position).sub(hero.pos); const d = tmp.length(); if (d > 130) continue; const s = tmp.normalize().dot(f) - d * .0012; if (s > bs) { bs = s; best = b; } }
     if (best) { best.hit = true; shoot(best.m, () => { burst(best.m.position, [best.c, '#fff', '#ffd23d'], 60, 17, 2.2, 1.1); scene.remove(best.m); balloons = balloons.filter(x => x !== best); Snd.pop(); }); }
     else shoot(hero.pos.clone().addScaledVector(f, 90), null);
   }
 
+  // Геймпад: стик или крестовина — полёт, A — огонь, B — ускорение, Start — пауза. На остальных экранах команды уходят в интерфейс.
+  const pad = { x: 0, y: 0, was: [], dir: '', wait: 0, seen: false };
+  function pollPad(dt) {
+    const g = [...(navigator.getGamepads?.() ?? [])].find(x => x?.connected), press = g ? g.buttons.map(b => b.pressed || b.value > .5) : [];
+    // У Nintendo A/B и X/Y стоят наоборот: меняем, чтобы работала буква, а не место.
+    if (/057e|nintendo|switch|joy-?con|pro controller/i.test(g?.id ?? '')) [press[0], press[1], press[2], press[3]] = [press[1], press[0], press[3], press[2]];
+    const hit = (...n) => n.some(i => press[i] && !pad.was[i]);
+    if (!!g !== pad.seen) { pad.seen = !!g; api.onPadSeen?.(pad.seen); }
+    const dead = v => Math.abs(v ?? 0) < .2 ? 0 : Math.sign(v) * (Math.abs(v) - .2) / .8, x = clamp(dead(g?.axes[0]) + !!press[15] - !!press[14], -1, 1), y = clamp(-dead(g?.axes[1]) + !!press[12] - !!press[13], -1, 1), flying = mode === 'fly' && !frozen;
+    pad.x = flying ? x * Math.abs(x) * .3 + x * .6 : 0; pad.y = flying ? y * .8 : 0;
+    if (flying) { if (hit(0, 2, 7)) fire(); if (hit(1, 5)) api.boost(); }
+    else {
+      const dir = Math.max(Math.abs(x), Math.abs(y)) < .5 ? '' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'up' : 'down'; pad.wait -= dt;
+      if (dir && (dir !== pad.dir || pad.wait < 0)) { pad.wait = dir === pad.dir ? .22 : .45; api.onPad?.(dir); } pad.dir = dir;
+      if (hit(0)) api.onPad?.('ok'); if (hit(1)) api.onPad?.('back'); if (hit(2)) api.onPad?.('act');
+    }
+    if (hit(9)) api.onPad?.('pause'); if (hit(3)) api.onPad?.('listen'); pad.was = press;
+  }
+
   function updFlight(dt) {
-    let ix = input.x, iy = input.y; const k = input.keys;
-    if (k.ArrowLeft || k.a) ix = -1; if (k.ArrowRight || k.d) ix = 1; if (k.ArrowUp || k.w) iy = 1; if (k.ArrowDown || k.s) iy = -1;
-    const busy = Math.abs(ix) + Math.abs(iy) > .08; input.idle = busy ? 0 : input.idle + dt; input.boost = Math.max(0, input.boost - dt);
-    // Отпустил управление — дракон сам плавно поворачивает к маяку.
-    if (target && input.idle > .9) { tmp.copy(target).sub(hero.pos); const want = Math.atan2(tmp.x, tmp.z), e = Math.atan2(Math.sin(want - hero.yaw), Math.cos(want - hero.yaw)), a = clamp((input.idle - .9) * .8, 0, 1); ix = clamp(-e * 1.5, -.85, .85) * a; iy = clamp((target.y + 24 - hero.pos.y) * .035, -.6, .6) * a; }
-    else if (!target && input.idle > .9) iy = clamp((38 - hero.pos.y) * .02, -.4, .4);
+    const k = input.keys, axis = (neg, pos) => (pos ? 1 : 0) - (neg ? 1 : 0), kx = axis(k.ArrowLeft || k.a, k.ArrowRight || k.d), ky = axis(k.ArrowDown || k.s, k.ArrowUp || k.w);
+    // Клавиша поворачивает мягко: короткое нажатие чуть правит курс, долгое — крутой поворот.
+    input.kx = kx ? clamp((Math.sign(input.kx) === kx ? input.kx : 0) + kx * dt * 1.1, -.8, .8) : 0; if (kx && Math.abs(input.kx) < .3) input.kx = kx * .3;
+    let ix = input.x || pad.x || input.kx, iy = input.y || pad.y || ky * .75;
+    // Помощь отдельно по курсу и по высоте: достаточно «влево» и «вправо», остальное дракон держит сам.
+    input.freeX = Math.abs(ix) > .08 ? 0 : input.freeX + dt; input.freeY = Math.abs(iy) > .08 ? 0 : input.freeY + dt; input.boost = Math.max(0, input.boost - dt);
+    if (target) {
+      let aim = target, up = 24, near = 150; // ближайшее кольцо впереди, иначе маяк
+      for (const r of rings) { if (r.got) continue; tmp.copy(r.m.position).sub(hero.pos); const d = tmp.length(), ahead = (tmp.x * Math.sin(hero.yaw) + tmp.z * Math.cos(hero.yaw)) / d; if (d < near && ahead > .75 && r.m.position.distanceTo(target) < hero.pos.distanceTo(target)) { near = d; aim = r.m.position; up = 0; } }
+      const e0 = Math.atan2(aim.x - hero.pos.x, aim.z - hero.pos.z) - hero.yaw, e = Math.atan2(Math.sin(e0), Math.cos(e0));
+      if (input.freeX > .35) ix = clamp(-e * 1.8, -.8, .8) * clamp((input.freeX - .35) * 1.4, 0, 1);
+      if (input.freeY > .35) iy = clamp((aim.y + up - hero.pos.y) * .05, -.6, .6);
+    } else if (input.freeY > .9) iy = clamp((38 - hero.pos.y) * .02, -.4, .4);
     const far = Math.hypot(hero.pos.x, hero.pos.z); if (far > MAX_R) { const e = Math.atan2(-hero.pos.x, -hero.pos.z) - hero.yaw; ix = clamp(-Math.atan2(Math.sin(e), Math.cos(e)) * 2, -1, 1); }
-    const boost = input.boost > 0 || k.Shift; hero.turn += (ix - hero.turn) * Math.min(1, dt * 3.6); hero.yaw -= hero.turn * 1.15 * dt;
+    const boost = input.boost > 0; hero.turn += (ix - hero.turn) * Math.min(1, dt * 3.6); hero.yaw -= hero.turn * 1.15 * dt;
     let wp = iy * .62; const f = V(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)); let ground = 0; for (const a of [0, 14, 30]) ground = Math.max(ground, World.height(hero.pos.x + f.x * a, hero.pos.z + f.z * a) + 8 - a * .12); ground = Math.max(ground, 5);
     if (hero.pos.y < ground + 9) wp = Math.max(wp, (ground + 9 - hero.pos.y) * .07); if (hero.pos.y > 150) wp = Math.min(wp, -.2);
     hero.pitch += (clamp(wp, -.62, .95) - hero.pitch) * Math.min(1, dt * 3); hero.roll += (hero.turn * .75 - hero.roll) * Math.min(1, dt * 4); hero.speed += ((boost ? 52 : 29) - hero.pitch * 7 - hero.speed) * Math.min(1, dt * 1.7);
@@ -255,7 +281,7 @@ const Game = (() => {
 
   let curIsland = 0, party = 0;
   function tick(dt) {
-    time.value += dt; updTw(dt); updShots(dt);
+    pollPad(dt); time.value += dt; updTw(dt); updShots(dt);
     if (mode === 'title') { const s = World.ISLES[curIsland]; if (!frozen) { hero.a = (hero.a ?? 0) - dt * .2; } const r = 74, a = hero.a ?? 0; hero.pos.set(s.x + Math.sin(a) * r, 36 + Math.sin(time.value * .4) * 3, s.z + Math.cos(a) * r); hero.yaw = a - Math.PI / 2; hero.roll = .28; hero.turn = .3; hero.pitch = 0; hero.speed = 15; dr.update(dt, { mode: Math.sin(time.value * .6) > -.2 ? 'fly' : 'glide', turn: .3, lookY: .5 }); }
     else if (mode === 'fly') { if (frozen) dr.update(dt, { mode: 'hover' }); else updFlight(dt); }
     else updTask(dt);
@@ -291,24 +317,24 @@ const Game = (() => {
     el.addEventListener('pointerdown', e => { Snd.on(); if (mode === 'task') return tap(e.clientX, e.clientY); if (mode !== 'fly' || input.drag) return; input.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); api.onStick?.(e.clientX, e.clientY, 0, 0); });
     el.addEventListener('pointermove', e => { const d = input.drag; if (!d || d.id !== e.pointerId) return; const m = 62; let x = (e.clientX - d.x) / m, y = (d.y - e.clientY) / m; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; api.onStick?.(d.x, d.y, x, y); });
     const up = e => { if (input.drag?.id !== e.pointerId) return; input.drag = null; input.x = input.y = 0; api.onStick?.(null); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    addEventListener('pointerdown', () => Snd.on(), { capture: true });
-    addEventListener('keydown', e => { if (mode !== 'fly' || e.ctrlKey || e.metaKey || e.target.closest?.('input,select')) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === ' ') { e.preventDefault(); if (!e.repeat) fire(); return; } if (k.startsWith('Arrow')) e.preventDefault(); input.keys[k] = 1; });
-    addEventListener('keyup', e => { input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = 0; }); addEventListener('blur', () => { input.keys = {}; });
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.on(), { capture: true });
+    addEventListener('keydown', e => { if (mode !== 'fly' || e.ctrlKey || e.metaKey || e.target.closest?.('input,select')) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === ' ') { e.preventDefault(); if (!e.repeat) fire(); return; } if (k === 'Enter') { e.preventDefault(); if (!e.repeat) api.boost(); return; } if (k.startsWith('Arrow')) e.preventDefault(); input.keys[k] = 1; api.onKeys?.(input.keys); });
+    addEventListener('keyup', e => { input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = 0; api.onKeys?.(input.keys); }); addEventListener('blur', () => { input.keys = {}; api.onKeys?.(input.keys); });
     el.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; api.onLost?.(); });
     if (auto) requestAnimationFrame(loop); return true;
   }
 
   const api = {
-    SKINS, Snd, init, tick, draw, fire, demo, solve, hatch, tap, kindOf, isDragon,
+    SKINS, Snd, init, tick, act() { if (job?.pic && !frozen) hit(nextLive()); }, draw, fire, demo, solve, hatch, tap, kindOf, isDragon,
     get mode() { return mode; }, get job() { return job; }, get hero() { return hero; }, get quality() { return quality; }, set quality(q) { quality = q; resize(); },
     run(x) { running = x; last = 0; }, freeze(x) { frozen = x; }, inset(x) { inset = { l: 0, t: 0, r: 0, b: 0, ...x }; }, skin: setSkin, pal: setPal, board, boost() { input.boost = 2.2; Snd.on(); }, party(s) { party = s; },
     // Сколько всего решено: острова до этого номера уже цветные.
     progress(n, sky = n) { total = n; for (const s of World.ISLES) if (s.i < n || s.i === World.N - 1) { if (s.bloom.value.z < 0) world.bloom(s.i, true); } else if (s.bloom.value.z > 0) world.bloom(s.i, false); world.time(sky); for (const [j, r] of residents) if (j >= n) { drop(r.o.root); residents.delete(j); } },
     title(island) { endTask(); endShow(); clearLeg(); const jump = mode !== 'title' || curIsland !== island; mode = 'title'; titleT = 0; curIsland = island; frozen = false; beacon.visible = false; target = null; if (jump) { tick(.016); snapCam(); titleT = 9; } },
-    fly(island, cb) { endTask(); endShow(); mode = 'fly'; frozen = false; input.idle = 0; ringRun = 0; if (island == null) { target = null; onArrive = null; beacon.visible = false; freeStuff(); } else { curIsland = island; target = World.ISLES[island].p; onArrive = cb; beacon.position.copy(target); beacon.visible = true; buildLeg(target); } Snd.roar(); },
+    fly(island, cb) { endTask(); endShow(); mode = 'fly'; frozen = false; input.freeX = input.freeY = input.kx = 0; ringRun = 0; if (island == null) { target = null; onArrive = null; beacon.visible = false; freeStuff(); } else { curIsland = island; target = World.ISLES[island].p; onArrive = cb; beacon.position.copy(target); beacon.visible = true; buildLeg(target); } Snd.roar(); },
     task(t, o) { curIsland = o.island; endShow(); task(t, o); },
     // Куда показывать стрелку: угол к маяку на экране, null — маяк и так виден.
-    arrow() { if (mode !== 'fly' || !target) return null; const e = Math.atan2(target.x - hero.pos.x, target.z - hero.pos.z) - hero.yaw, a = Math.atan2(Math.sin(e), Math.cos(e)); return Math.abs(a) < .45 ? null : -a; },
+    arrow() { if (mode !== 'fly' || !target) return null; const e = Math.atan2(target.x - hero.pos.x, target.z - hero.pos.z) - hero.yaw, a = Math.atan2(Math.sin(e), Math.cos(e)); return Math.abs(a) < .45 ? null : clamp(-a, -1.57, 1.57); },
     cam: () => cam, stats: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, progs: ren.info.programs.length }),
   };
   return api;

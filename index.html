@@ -90,6 +90,9 @@ main.child{padding-top:8px}
 .pads button{width:92px;height:92px;border-radius:50%;padding:0;font-size:15px;line-height:1.1}.pads button svg{display:block;margin:0 auto 2px;width:38px;height:38px}.pads .fire{width:112px;height:112px;color:#fff;background:linear-gradient(#ff9a4a,#e8432c);box-shadow:0 6px 0 #96230f,0 12px 24px #0a1c4066}
 .stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:#ffffff22;box-shadow:inset 0 0 0 4px #ffffff70}.stick b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffffd9}
 .stick.ghost{left:calc(92px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));margin:0 0 0 -66px;opacity:.55}
+.keyhint{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:24px;display:grid;grid-template-columns:repeat(3,58px);gap:8px}.keyhint i{height:58px;border-radius:14px;display:grid;place-items:center;background:#ffffffd9;box-shadow:0 5px 0 #8ea6d6}.keyhint i svg{width:30px;fill:#1d2b4a}.keyhint .up{grid-column:2}.keyhint .lf{grid-column:1}.keyhint .up,.keyhint .dn{opacity:.45}.keyhint i.on{opacity:1;background:#ffd23d;transform:translateY(4px);box-shadow:0 1px 0 #c97a10}
+.pads small{display:none;font:700 13px system-ui;opacity:.85}@media(hover:hover) and (pointer:fine){.pads small{display:block}}
+.pad .pads small{display:block;font-size:0}.pad .pads small::after{content:attr(data-pad);font-size:17px}.pad .keyhint,.pad .stick.ghost{display:none}.d3 button:focus{outline:5px solid #ffd23d;outline-offset:3px}
 .arrow{position:absolute;left:50%;top:24%;width:92px;height:92px;margin-left:-46px;fill:#ffd23d;filter:drop-shadow(0 4px 0 #a85f00) drop-shadow(0 0 18px #ffb52e)}
 .sheet{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:#0b1f4a99;pointer-events:auto;padding:20px}
 .d3 details.card{max-width:min(520px,94vw);max-height:44vh;overflow:auto;padding:4px 14px}.d3 summary{cursor:pointer;padding:6px 0}.d3 .card .row{gap:8px}
@@ -352,12 +355,12 @@ function show(...kids) { document.body.classList.remove('d3'); if (D3) Game.run(
 // Игра в 3D. Нет WebGL или взрослый её выключил — остаются простые экраны.
 let D3 = false, booted = false;
 function boot() {
-  if (!booted && !st.flat) { booted = true; try { D3 = typeof Game === 'object' && Game.init(document.getElementById('world')); } catch (e) { console.error(e); } if (D3) Game.onLost = () => { D3 = false; ses ? (hush(), home()) : home(); }; }
+  if (!booted && !st.flat) { booted = true; try { D3 = typeof Game === 'object' && Game.init(document.getElementById('world')); } catch (e) { console.error(e); } if (D3) Game.onPad = command, Game.onPadSeen = on => document.body.classList.toggle('pad', on), Game.onLost = () => { D3 = false; ses ? (hush(), home()) : home(); }; }
   return D3 && !st.flat;
 }
 function show3(cls, ...kids) {
   onKey = null; hush(); document.body.classList.add('d3'); app.className = cls; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST;
-  scrollTo(0, 0); Game.run(true); Game.Snd.mute(!!st.mute); Game.onFrame = Game.onStick = null; fit();
+  scrollTo(0, 0); Game.run(true); Game.Snd.mute(!!st.mute); Game.onFrame = Game.onStick = Game.onKeys = null; app.querySelector('button.main')?.focus({ preventScroll: true }); fit();
 }
 // Сцена сдвигается в свободное от кнопок место.
 function fit() {
@@ -366,6 +369,25 @@ function fit() {
   Game.inset({ t: plate ? plate.bottom : 0, b: dock && !side ? innerHeight - dock.top : foot ? innerHeight - foot.top : 0, r: side ? innerWidth - dock.left : 0 });
 }
 addEventListener('resize', () => requestAnimationFrame(fit));
+// Геймпад и стрелки на экранах с кнопками: выбор переходит к ближайшей кнопке в нужную сторону.
+function command(c) {
+  const all = [...app.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetWidth && !b.closest('.adult') && b.lang !== 'ru'), cur = all.includes(document.activeElement) ? document.activeElement : null, press = l => all.find(b => b.ariaLabel === l)?.click();
+  if (c === 'pause') return app.querySelector('.sheet') ? app.querySelector('.main').click() : press(W().pause);
+  if (c === 'listen') return press(W().listen);
+  if (c === 'back') return press(W().erase);
+  if (c === 'act' || c === 'ok' && !cur && Game.mode === 'task') return Game.act();
+  if (c === 'ok') return (cur ?? app.querySelector('.main'))?.click();
+  if (!cur) return (app.querySelector('.main') ?? app.querySelector('.keys button'))?.focus();
+  const at = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = at(cur), [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[c];
+  let best = null, far = Infinity;
+  for (const b of all) { const [u, v] = at(b), along = (u - x) * dx + (v - y) * dy, off = Math.abs((u - x) * dy) + Math.abs((v - y) * dx); if (b !== cur && along > 8 && along + off * 2.5 < far) { far = along + off * 2.5; best = b; } }
+  best?.focus();
+}
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('d3') || Game.mode === 'fly' && !app.querySelector('.sheet') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,select,summary')) return;
+  const c = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': e.target.closest?.('button') ? '' : 'act' }[e.key];
+  if (c) { e.preventDefault(); if (c !== 'act' || !e.repeat) command(c); }
+});
 const SVG = { fire: 'M13 2c1 4-1 5-3 8-1-1-1-2-1-3-3 3-5 6-5 9a8 8 0 0 0 16 0c0-5-4-7-7-14zm-1 18a3.500 3.500 0 0 1-3.500-3.500c0-2 2-3 3-5 2 2 4 3 4 5A3.500 3.500 0 0 1 12 20z', fast: 'M4 4l8 8-8 8V4zm9 0l8 8-8 8V4z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', say: 'M3 9v6h4l6 5V4L7 9H3zm13-1a5 5 0 0 1 0 8zm0-5a10 10 0 0 1 0 18v-2.200a8 8 0 0 0 0-13.600z', home: 'M12 3L2 12h3v9h5v-6h4v6h5v-9h3z', note: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3z', off: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3zM3 2L2 3l18 19 1-1z', arrow: 'M12 2l9 11h-5v9H8v-9H3z', lock: 'M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2 0h6V7a3 3 0 0 0-6 0z' };
 const svg = (k, cls = '') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}"><path d="${SVG[k]}"/></svg>`; return t.content.firstChild; };
 const ibtn = (k, label, fn, props = {}) => btn(svg(k), fn, { ariaLabel: label, title: label, ...props });
@@ -524,11 +546,15 @@ function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, 
 const next = () => D3 && !st.flat ? leg() : ask();
 // Перелёт к следующему острову. Управляет он сам; если отпустит, дракон долетит сам.
 function flight(top, speech, island, arrive) {
-  const w = W(), stick = h('div', { className: 'stick ghost' }, h('b')), arrow = svg('arrow', 'arrow'); arrow.style.display = 'none';
+  const w = W(), stick = h('div', { className: 'stick ghost' }, h('b')), arrow = svg('arrow', 'arrow'), laptop = matchMedia('(hover: hover) and (pointer: fine)').matches; arrow.style.display = 'none';
+  // На ноутбуке вместо джойстика — клавиши; нажатая подсвечивается.
+  const caps = [['ArrowUp', 'up', 0], ['ArrowLeft', 'lf', -90], ['ArrowDown', 'dn', 180], ['ArrowRight', 'rt', 90]].map(([key, cls, deg]) => { const i = h('i', { className: cls }, svg('arrow')); i.firstChild.style.transform = `rotate(${deg}deg)`; return [key, i]; });
   Game.fly(island, arrive);
-  show3('fly', h('div', { className: 'top' }, top), stick, arrow,
-    h('div', { className: 'pads' }, btn([svg('fast'), w.fast], () => Game.boost()), btn([svg('fire'), w.fire], () => Game.fire(), { className: 'fire' })));
-  Game.onStick = (x, y, dx, dy) => { stick.className = x == null ? 'stick ghost' : 'stick'; stick.style.left = x == null ? '' : x + 'px'; stick.style.top = x == null ? '' : y + 'px'; stick.firstChild.style.transform = x == null ? '' : `translate(${dx * 42}px,${-dy * 42}px)`; };
+  show3('fly', h('div', { className: 'top' }, top), laptop && h('div', { className: 'keyhint', ariaHidden: 'true' }, caps.map(c => c[1])), stick, arrow,
+    h('div', { className: 'pads' }, btn([svg('fast'), w.fast, h('small', { 'data-pad': 'B' }, 'Enter')], () => Game.boost()), btn([svg('fire'), w.fire, h('small', { 'data-pad': 'A' }, 'Spacja')], () => Game.fire(), { className: 'fire' })));
+  stick.hidden = laptop;
+  Game.onKeys = keys => caps.forEach(([key, i]) => i.classList.toggle('on', !!keys[key]));
+  Game.onStick = (x, y, dx, dy) => { stick.hidden = laptop && x == null; stick.className = x == null ? 'stick ghost' : 'stick'; stick.style.left = x == null ? '' : x + 'px'; stick.style.top = x == null ? '' : y + 'px'; stick.firstChild.style.transform = x == null ? '' : `translate(${dx * 42}px,${-dy * 42}px)`; };
   Game.onFrame = () => { const a = Game.arrow(); arrow.style.display = a == null ? 'none' : ''; if (a != null) arrow.style.transform = `rotate(${a}rad)`; };
   auto(speech);
 }
@@ -540,10 +566,10 @@ function leg() {
 }
 // Пауза поверх мира: всё замирает, ничего не теряется.
 function sheet(then) {
-  const w = W(), nodes = [...app.childNodes], cls = app.className, k = onKey, fr = Game.onFrame, sk = Game.onStick, back = f => { Game.freeze(false); f(); };
+  const w = W(), nodes = [...app.childNodes], cls = app.className, k = onKey, fr = Game.onFrame, sk = Game.onStick, ks = Game.onKeys, back = f => { Game.freeze(false); f(); };
   Game.freeze(true);
   show3('', h('div', { className: 'sheet' }, h('h1', {}, w.pause), h('div', { style: 'font-size:24px' }, w.rest),
-    btn('▶ ' + w.next, () => back(then ?? (() => { show3(cls, nodes); onKey = k; Game.onFrame = fr; Game.onStick = sk; })), { className: 'main' }), h('div', { className: 'row' }, soundBtn(), btn('■ ' + w.stop, () => back(() => finish(ses.i < ses.n))))));
+    btn('▶ ' + w.next, () => back(then ?? (() => { show3(cls, nodes); onKey = k; Game.onFrame = fr; Game.onStick = sk; Game.onKeys = ks; })), { className: 'main' }), h('div', { className: 'row' }, soundBtn(), btn('■ ' + w.stop, () => back(() => finish(ses.i < ses.n))))));
 }
 
 function picture(t) {
@@ -719,7 +745,7 @@ function adult() {
     h('ol', {},
       h('li', {}, `Одно и то же место и время. Сейчас занятие — ${sessionLen(st)} зад. Лучше 2–3 коротких подхода в день, чем один длинный.`),
       h('li', {}, 'Перед экраном 2–5 минут игры с предметами: показать самому, сделать вместе, дать сделать ему.'),
-      h('li', {}, 'В игре он ведёт пальцем по экрану (или стрелками) и летит к столбу света. Отпустит — дракон долетит сам. На острове можно нажимать на предметы: дракон их соберёт, зажжёт или уберёт, а голос посчитает.'),
+      h('li', {}, 'В игре он ведёт пальцем по экрану и летит к столбу света. На ноутбуке хватает клавиш ← и →: высоту дракон держит сам; пробел — огонь, Enter — ускорение. Можно подключить геймпад (Xbox, PlayStation, Nintendo Switch): стик — полёт и выбор кнопок, A — огонь и нажатие, B — ускорение и стереть цифру, X — следующий предмет, Y — послушать, Start или + — пауза. Отпустит — дракон долетит сам. На острове можно нажимать на предметы: дракон их соберёт, зажжёт или уберёт, а голос посчитает.'),
       h('li', {}, 'После всех заданий открывается свободный полёт. Заранее скажите, когда он закончится.'),
       h('li', {}, 'Одна короткая фраза за раз. Потом молча подождите 5–10 секунд: ему нужно время на обработку.'),
       h('li', {}, 'Ошибка — не «неправильно», а «давай посмотрим». Приложение само покажет картинку, а потом ответ.'),
