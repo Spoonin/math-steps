@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Математика по шагам</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smocza wyspa</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#26332f;--soft:#5b6a64;--line:#c3cdc7;--main:#2f6b5b;--a:#cfe3ee;--b:#f6e2b8}
 *{box-sizing:border-box}
@@ -53,9 +53,52 @@ main.child{padding-top:8px}
 @keyframes born{from{transform:scale(.3)}70%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.hero{transition:none}.hero.hop,.born{animation:none}.food{display:none}}
 @media print{button,.noprint{display:none}}
+.d3 #test::after{content:'TEST';font-size:13px}
+/* Игра в 3D: сцена во весь экран, поверх неё — крупные кнопки. */
+@font-face{font-family:Baloo;src:url(lib/baloo-2-latin-800-normal.woff2);unicode-range:U+0-FF,U+2013-201E;font-display:swap}
+@font-face{font-family:Baloo;src:url(lib/baloo-2-latin-ext-800-normal.woff2);unicode-range:U+100-24F;font-display:swap}
+#world{position:fixed;inset:0;width:100%;height:100%;display:none;touch-action:none}
+.d3{overflow:hidden;background:#0b2a4f}.d3 #world{display:block}
+.d3 #test{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:0;width:64px;height:20px;overflow:hidden;border-radius:0 0 10px 10px;font-size:0!important;padding:0!important;pointer-events:none;opacity:.8}
+.d3 #app{position:fixed;inset:0;max-width:none;padding:0;pointer-events:none;color:#fff;font-family:Baloo,system-ui,sans-serif;font-weight:800;-webkit-user-select:none;user-select:none}
+.d3 #app button,.d3 #app .card,.d3 #app input,.d3 #app select{pointer-events:auto}
+.d3 button{border:0;border-radius:18px;color:#1d2b4a;background:linear-gradient(#fff,#dbe8ff);box-shadow:0 5px 0 #8ea6d6,0 9px 18px #0a1c4055;padding:8px 16px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.d3 button:active{transform:translateY(4px);box-shadow:0 1px 0 #8ea6d6}
+.d3 button.main,.d3 .keys .ok{color:#3b2200;background:linear-gradient(#ffe37a,#ffb52e);box-shadow:0 6px 0 #c97a10,0 12px 24px #0a1c4066}
+.d3 button.main{font-size:34px;border-radius:26px;padding:12px 44px;line-height:1.1}
+.d3 button svg{width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor}
+.d3 h1{font-size:clamp(38px,8vw,76px);line-height:1;margin:0;letter-spacing:.5px;text-shadow:0 4px 0 #17346e,0 8px 26px #0a1c4099}
+.d3 .card{background:#fffffff2;color:#26332f;font:16px/1.4 system-ui,sans-serif;margin:0;padding:10px 14px}
+.d3 .card button{box-shadow:none;border:2px solid var(--line);background:#fff}.d3 .card [aria-pressed=true]{border-color:var(--main)}
+.d3 .card input{max-width:100%;min-height:40px;padding:4px 10px}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.mid{position:absolute;left:0;right:0;text-align:center}
+.pips{display:flex;gap:8px;padding:8px 12px;border-radius:99px;background:#0b1f4a88}.pips i{width:24px;height:24px;border-radius:50%;background:#ffffff40;box-shadow:inset 0 0 0 3px #ffffff80}.pips i.on{background:radial-gradient(circle at 35% 30%,#fffbe0,#ffc93d 60%,#f08a1a);box-shadow:0 0 14px #ffc93d}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center}
+.skins{display:flex;align-items:center;gap:8px;padding:8px;border-radius:99px;background:#0b1f4a77;max-width:100%;overflow-x:auto;pointer-events:auto}
+.skins button{flex:none;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 4px #ffffffb0;font-size:15px;color:#fff}.skins [aria-pressed=true]{box-shadow:inset 0 0 0 4px #fff,0 0 0 5px #ffc93d}
+.skins button:disabled{opacity:.75;filter:saturate(.35) brightness(.6)}
+.grow{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 6px;border-radius:99px;background:#0b1f4a77}.grow svg{width:52px;height:56px}
+.plate{display:inline-block;font-size:clamp(40px,9vw,74px);line-height:1.05;padding:6px 26px 2px;border-radius:26px;background:#0c1f4bcc;box-shadow:inset 0 0 0 4px #ffffff30,0 10px 30px #0a1c4066;white-space:nowrap}
+.plate.story{font-size:clamp(22px,5.2vw,38px);line-height:1.2;padding:8px 22px}.plate .slot{color:#ffd95a;border-color:#ffd95a}
+.d3 .say{min-height:0;margin:6px 0 0;font-size:clamp(20px,4.6vw,30px);text-shadow:0 2px 0 #17346e,0 0 14px #0a1c40}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(14px + env(safe-area-inset-bottom))}.dock .keys{max-width:520px;gap:9px 8px}
+.d3 .keys button{font:800 34px/1 Baloo,system-ui;min-height:54px;padding:6px 0 2px}.d3 .keys .ok{font-size:28px}
+.tally{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:120px;color:#ffe37a;text-shadow:0 6px 0 #a85f00,0 0 40px #ff9d2e;animation:tally .9s ease-out forwards}
+@keyframes tally{0%{opacity:0;scale:.4}20%{opacity:1;scale:1.1}60%{opacity:1;scale:1}100%{opacity:0;scale:1;translate:0 -50px}}
+.pads{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:16px;align-items:flex-end}
+.pads button{width:92px;height:92px;border-radius:50%;padding:0;font-size:15px;line-height:1.1}.pads button svg{display:block;margin:0 auto 2px;width:38px;height:38px}.pads .fire{width:112px;height:112px;color:#fff;background:linear-gradient(#ff9a4a,#e8432c);box-shadow:0 6px 0 #96230f,0 12px 24px #0a1c4066}
+.stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:#ffffff22;box-shadow:inset 0 0 0 4px #ffffff70}.stick b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffffd9}
+.stick.ghost{left:calc(92px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));margin:0 0 0 -66px;opacity:.55}
+.arrow{position:absolute;left:50%;top:24%;width:92px;height:92px;margin-left:-46px;fill:#ffd23d;filter:drop-shadow(0 4px 0 #a85f00) drop-shadow(0 0 18px #ffb52e)}
+.sheet{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:#0b1f4a99;pointer-events:auto;padding:20px}
+.d3 details.card{max-width:min(520px,94vw);max-height:44vh;overflow:auto;padding:4px 14px}.d3 summary{cursor:pointer;padding:6px 0}.d3 .card .row{gap:8px}
+@media(max-height:560px) and (orientation:landscape){.d3 h1{font-size:40px}.foot{gap:8px;padding-bottom:12px}.d3 button.main{font-size:26px;padding:8px 32px}.pads button{width:74px;height:74px}.pads .fire{width:90px;height:90px}.d3 .keys button{min-height:46px;font-size:28px}}
+@media(orientation:landscape){.dock{left:auto;width:min(340px,40vw);top:0;display:grid;align-content:center;padding:70px 14px 14px}.dock .keys{grid-template-columns:repeat(3,1fr);width:100%}.dock .keys .zero{grid-column:auto}.d3 .keys .ok{grid-column:span 3}.solve .mid{right:min(340px,40vw)}.solve .tally{left:calc(50% - min(170px,20vw))}.foot .skins{order:-1}}
+@media(prefers-reduced-motion:reduce){.tally{animation-duration:.9s;translate:none}}
 </style>
 </head>
-<body><p id="test" hidden style="margin:0;padding:6px;text-align:center;font-size:16px;background:#f6e2b8">Тестовый режим: настоящие данные не меняются</p><main id="app"></main>
+<body><canvas id="world"></canvas><p id="test" hidden style="margin:0;padding:6px;text-align:center;font-size:16px;background:#f6e2b8">Тестовый режим: настоящие данные не меняются</p><main id="app"></main>
 
 <script id="logic">
 const R = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -233,6 +276,8 @@ const WORDS = {
     was: 'Było', plus: 'Dodano', minus: 'Odjęto', askPlus: 'Ile jest razem?', askMinus: 'Ile zostało?',
     who: { dragon: 'Smok', dino: 'Dinozaur' }, go: { dragon: 'leci', dino: 'idzie' }, places: ['na wyspę', 'na wulkan', 'w góry', 'do lasu'], helpHim: 'Pomóż mu!',
     egg: 'W jajku ktoś śpi. Pomóż mu wyjść!', acts: { '+': 'zbiera jedzenie', '-': 'zjada trochę', '?': 'chce więcej' }, mine: 'Moje zwierzaki',
+    pickDragon: 'Wybierz smoka. Potem naciśnij start.', fly: 'Leć do światła!', locked: { dragon: 'Mały smok jest zamknięty.', dino: 'Mały dinozaur jest zamknięty.' }, touch: 'Dotykaj i licz.', saved: 'Udało się! Zwierzaki są wolne!', roam: 'Możesz teraz polatać.', free: 'Lataj', fire: 'Ogień', fast: 'Szybciej', sound: 'Dźwięki', home: 'Dom',
+    does: { crystal: 'Smok zbiera kryształy.', egg: 'Smok zbiera jajka.', fish: 'Smok zjada ryby.', crate: 'Smok rozbija skrzynie.', torch: 'Smok zapala pochodnie.' },
     events: { hatch: x => `${x} się wykluł!`, grew: x => `${x} jest większy!`, adult: x => `${x} jest już duży! Jest nowe jajko.` },
     q: (a, op, b) => `${a} ${op} ${b}, równa się ile?`, miss: (a, w) => `${a} dodać ile, równa się ${w}.`, fact: (a, op, b, c) => `${a} ${op} ${b}, równa się ${c}.`, ops: ['dodać', 'odjąć'] },
   ru: { title: 'Остров драконов', got: 'Собрано', first: 'Сначала', collect: 'Собрать', then: 'Потом', now: 'Теперь', pick: 'Выбери', start: 'Начать',
@@ -242,6 +287,8 @@ const WORDS = {
     was: 'Было', plus: 'Дали ещё', minus: 'Забрали', askPlus: 'Сколько стало?', askMinus: 'Сколько осталось?',
     who: { dragon: 'Дракон', dino: 'Динозавр' }, go: { dragon: 'летит', dino: 'идёт' }, places: ['на остров', 'к вулкану', 'в горы', 'в лес'], helpHim: 'Помоги ему!',
     egg: 'В яйце кто-то спит. Помоги ему выйти!', acts: { '+': 'собирает еду', '-': 'съедает немного', '?': 'хочет ещё' }, mine: 'Мои питомцы',
+    pickDragon: 'Выбери дракона. Потом нажми начать.', fly: 'Лети к свету!', locked: { dragon: 'Маленький дракон заперт.', dino: 'Маленький динозавр заперт.' }, touch: 'Нажимай и считай.', saved: 'Получилось! Малыши свободны!', roam: 'Теперь можно полетать.', free: 'Летать', fire: 'Огонь', fast: 'Быстрее', sound: 'Звуки', home: 'Домой',
+    does: { crystal: 'Дракон собирает кристаллы.', egg: 'Дракон собирает яйца.', fish: 'Дракон ест рыбу.', crate: 'Дракон разбивает ящики.', torch: 'Дракон зажигает факелы.' },
     events: { hatch: x => `${x} вылупился!`, grew: x => `${x} вырос!`, adult: x => `${x} уже большой! Есть новое яйцо.` },
     q: (a, op, b) => `${a} ${op} ${b}. Сколько будет?`, miss: (a, w) => `${a} плюс сколько равно ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} равно ${c}.`, ops: ['плюс', 'минус'] },
 };
@@ -256,6 +303,10 @@ const slug = s => s.toLowerCase().replace('!', '-w').replace('?', '-q').replaceA
 const mission = (w, g, place) => g.stage ? `${w.who[g.pet.kind]} ${w.go[g.pet.kind]} ${w.places[place]}. ${w.helpHim}` : w.egg;
 // Сюжет совпадает с действием: «+» собирает, «−» съедает, «?» не хватает. В текстовых задачах сюжет уже есть.
 const plot = (t, w, g) => g.stage && !t.story ? `${w.who[g.pet.kind]} ${w.acts[t.op]}.` : '';
+
+// Предметы задания в 3D: «−» всегда что-то убирает, «+» собирает, «?» зажигает недостающее. n — сколько всего решено.
+const itemKind = (t, n) => t.story ? 'fish' : t.op === '?' ? 'torch' : t.op === '-' ? (n % 2 ? 'crate' : 'fish') : n % 2 ? 'egg' : 'crystal';
+const plot3 = (t, w, n) => t.story || Math.max(t.a, t.a + (t.op === '-' ? 0 : t.b)) > 20 ? '' : w.does[itemKind(t, n)];
 
 // Копии, сохранённые до появления языка и голоса.
 const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...x, icons: x.icons === '🚗 🦖 ⭐' ? '🐟 🍖 🍓' : x.icons } : x;
@@ -272,6 +323,10 @@ function validState(x) {
 }
 </script>
 
+<script src="lib/three.min.js"></script>
+<script src="creatures.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
 <script>
 const TEST = new URLSearchParams(location.search).has('test');
 const KEY = TEST ? 'math-steps-test' : 'math-steps', app = document.getElementById('app');
@@ -292,7 +347,32 @@ function h(tag, props = {}, ...kids) {
 const btn = (label, onclick, props) => h('button', { type: 'button', onclick, ...props }, label);
 let onKey = null;
 addEventListener('keydown', e => onKey?.(e));
-function show(...kids) { onKey = null; hush(); app.className = ''; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
+function show(...kids) { document.body.classList.remove('d3'); if (D3) Game.run(false); onKey = null; hush(); app.className = ''; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
+
+// Игра в 3D. Нет WebGL или взрослый её выключил — остаются простые экраны.
+let D3 = false, booted = false;
+function boot() {
+  if (!booted && !st.flat) { booted = true; try { D3 = typeof Game === 'object' && Game.init(document.getElementById('world')); } catch (e) { console.error(e); } if (D3) Game.onLost = () => { D3 = false; ses ? (hush(), home()) : home(); }; }
+  return D3 && !st.flat;
+}
+function show3(cls, ...kids) {
+  onKey = null; hush(); document.body.classList.add('d3'); app.className = cls; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST;
+  scrollTo(0, 0); Game.run(true); Game.Snd.mute(!!st.mute); Game.onFrame = Game.onStick = null; fit();
+}
+// Сцена сдвигается в свободное от кнопок место.
+function fit() {
+  if (!D3 || !document.body.classList.contains('d3')) return;
+  const dock = app.querySelector('.dock')?.getBoundingClientRect(), foot = app.querySelector('.foot')?.getBoundingClientRect(), plate = app.querySelector('.mid')?.getBoundingClientRect(), side = dock && dock.left > 10;
+  Game.inset({ t: plate ? plate.bottom : 0, b: dock && !side ? innerHeight - dock.top : foot ? innerHeight - foot.top : 0, r: side ? innerWidth - dock.left : 0 });
+}
+addEventListener('resize', () => requestAnimationFrame(fit));
+const SVG = { fire: 'M13 2c1 4-1 5-3 8-1-1-1-2-1-3-3 3-5 6-5 9a8 8 0 0 0 16 0c0-5-4-7-7-14zm-1 18a3.500 3.500 0 0 1-3.500-3.500c0-2 2-3 3-5 2 2 4 3 4 5A3.500 3.500 0 0 1 12 20z', fast: 'M4 4l8 8-8 8V4zm9 0l8 8-8 8V4z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', say: 'M3 9v6h4l6 5V4L7 9H3zm13-1a5 5 0 0 1 0 8zm0-5a10 10 0 0 1 0 18v-2.200a8 8 0 0 0 0-13.600z', home: 'M12 3L2 12h3v9h5v-6h4v6h5v-9h3z', note: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3z', off: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3zM3 2L2 3l18 19 1-1z', arrow: 'M12 2l9 11h-5v9H8v-9H3z', lock: 'M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2 0h6V7a3 3 0 0 0-6 0z' };
+const svg = (k, cls = '') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}"><path d="${SVG[k]}"/></svg>`; return t.content.firstChild; };
+const ibtn = (k, label, fn, props = {}) => btn(svg(k), fn, { ariaLabel: label, title: label, ...props });
+const pips = (i, n) => h('div', { className: 'pips', role: 'img', ariaLabel: `${i} / ${n}` }, Array.from({ length: n }, (_, k) => h('i', { className: k < i ? 'on' : '' })));
+const say3 = s => canSpeak() && ibtn('say', W().listen, () => speak(s));
+const soundBtn = () => { const b = ibtn(st.mute ? 'off' : 'note', W().sound, () => { st.mute = !st.mute; save(); Game.Snd.mute(st.mute); b.replaceWith(soundBtn()); }, { ariaPressed: String(!st.mute) }); return b; };
+const isle = n => n % 12;
 
 const icons = () => { const l = st.icons.split(/\s+/).filter(Boolean).slice(0, 4); return l.length ? l : ['⭐']; };
 let icon = icons()[0], ses = null, chosen = null;
@@ -381,13 +461,44 @@ function scene(g, at, big) {
   return { box, win(at, g2) { set(at, true, g2); hero.classList.add('hop'); if (g.stage) box.append(h('div', { className: 'food' }, icon)); } };
 }
 function celebrate(total, go) {
+  if (D3 && !st.flat) return celebrate3(total, go);
   const w = W(), ev = event(total), g = ev === 'adult' ? { ...growth(total - 1), stage: 3 } : growth(total), t = w.events[ev](w.who[g.pet.kind]), pic = h('div', { className: 'born' });
   pic.innerHTML = petSvg(g, true);
   show(h('div', { className: 'center' }, h('h1', {}, t), pic, h('p', {}, btn('➜ ' + w.next, go, { className: 'main' }))));
   auto(t);
 }
 
+function adultCard(g, cur) {
+  return h('details', { className: 'card adult', lang: 'ru' }, h('summary', {}, 'Взрослому: перед игрой'),
+    h('p', {}, `Сначала 2–5 минут игры без экрана («${g.name}»), потом «${W().start}».`), h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
+    h('div', { className: 'row center' },
+      h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); app.querySelector('details')?.setAttribute('open', ''); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
+      btn('Отказался начинать', refuse)));
+}
+const refuse = () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, W().later); };
+function home3() {
+  const w = W(), n = sessionLen(st), got = eaten(), pet = growth(got), skins = Game.SKINS, mine = skins[st.skin]?.need <= got ? st.skin : 0;
+  Game.skin(mine); Game.progress(got); Game.title(isle(got + 11)); Game.pal(palOf(pet));
+  const face = h('div', { className: 'grow' }); face.innerHTML = petSvg(pet); face.append(pips(({ 0: 3, 1: 6, 2: 9 })[pet.stage] - pet.left, ({ 0: 3, 1: 6, 2: 9 })[pet.stage]));
+  face.querySelectorAll('.pips i').forEach(i => { i.style.width = i.style.height = '14px'; });
+  show3('title', h('div', { className: 'top' }, h('div', { className: 'row' }, say3(w.pickDragon), soundBtn()), btn('Взрослым', adult, { lang: 'ru', style: 'font:600 15px system-ui;min-height:40px' })),
+    h('div', { className: 'mid', style: 'top:max(76px,11vh)' }, h('h1', {}, w.title)),
+    h('div', { className: 'foot' }, h('div', { className: 'row center' }, face, st.reward && h('div', { className: 'grow', style: 'padding:10px 16px' }, `${w.then}: ${st.reward}`)),
+      h('div', { className: 'skins', role: 'group', ariaLabel: w.pick }, skins.map((s, i) => btn(s.need > got ? svg('lock') : '', () => { st.skin = i; save(); Game.skin(i); app.querySelectorAll('.skins button').forEach((b, k) => b.ariaPressed = String(k === i)); },
+        { disabled: s.need > got, ariaLabel: s.need > got ? String(s.need) : `${w.who.dragon} ${i + 1}`, ariaPressed: String(i === mine), style: `background:radial-gradient(circle at 35% 30%,${s.w},${s.c} 65%)` }))),
+      btn('▶ ' + w.start, start, { className: 'main' }), adultCard(game(), current(st))));
+}
+const palOf = g => ({ ...g.pet, stage: g.stage });
+
+function celebrate3(total, go) {
+  const w = W(), ev = event(total), g = ev === 'adult' ? { ...growth(total - 1), stage: 3 } : growth(total), t = w.events[ev](w.who[g.pet.kind]);
+  Game.hatch(ev, g.pet, g.stage, isle(total - 1));
+  show3('', h('div', { className: 'mid', style: 'top:max(24px,6vh)' }, h('h1', {}, t)), h('div', { className: 'foot' }, btn('➜ ' + w.next, go, { className: 'main' })));
+  setTimeout(() => { if (app.contains(app.querySelector('h1'))) auto(t); }, 400);
+}
+
 function home() {
+  if (boot()) return home3();
   if (!icons().includes(icon)) icon = icons()[0];
   const n = sessionLen(st), w = W(), cur = current(st), g = game(), got = eaten(), pet = growth(got), goal = mission(w, pet, place());
   show(
@@ -406,10 +517,34 @@ function home() {
         h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
         h('div', { className: 'row center' },
           h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
-          btn('Отказался начинать', () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, w.later); })))));
+          btn('Отказался начинать', refuse)))));
 }
 
-function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession(), base: eaten() }; ask(); }
+function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession(), base: eaten() }; next(); }
+const next = () => D3 && !st.flat ? leg() : ask();
+// Перелёт к следующему острову. Управляет он сам; если отпустит, дракон долетит сам.
+function flight(top, speech, island, arrive) {
+  const w = W(), stick = h('div', { className: 'stick ghost' }, h('b')), arrow = svg('arrow', 'arrow'); arrow.style.display = 'none';
+  Game.fly(island, arrive);
+  show3('fly', h('div', { className: 'top' }, top), stick, arrow,
+    h('div', { className: 'pads' }, btn([svg('fast'), w.fast], () => Game.boost()), btn([svg('fire'), w.fire], () => Game.fire(), { className: 'fire' })));
+  Game.onStick = (x, y, dx, dy) => { stick.className = x == null ? 'stick ghost' : 'stick'; stick.style.left = x == null ? '' : x + 'px'; stick.style.top = x == null ? '' : y + 'px'; stick.firstChild.style.transform = x == null ? '' : `translate(${dx * 42}px,${-dy * 42}px)`; };
+  Game.onFrame = () => { const a = Game.arrow(); arrow.style.display = a == null ? 'none' : ''; if (a != null) arrow.style.transform = `rotate(${a}rad)`; };
+  auto(speech);
+}
+function leg() {
+  const w = W(), n = ses.base + ses.i; Game.progress(n); Game.pal(palOf(growth(n)));
+  const speech = (ses.i ? '' : w.locked[Game.isDragon(n) ? 'dragon' : 'dino'] + ' ') + w.fly;
+  const go = () => flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(speech), ibtn('pause', w.pause, () => sheet(null)))], speech, isle(n), ask);
+  go();
+}
+// Пауза поверх мира: всё замирает, ничего не теряется.
+function sheet(then) {
+  const w = W(), nodes = [...app.childNodes], cls = app.className, k = onKey, fr = Game.onFrame, sk = Game.onStick, back = f => { Game.freeze(false); f(); };
+  Game.freeze(true);
+  show3('', h('div', { className: 'sheet' }, h('h1', {}, w.pause), h('div', { style: 'font-size:24px' }, w.rest),
+    btn('▶ ' + w.next, () => back(then ?? (() => { show3(cls, nodes); onKey = k; Game.onFrame = fr; Game.onStick = sk; })), { className: 'main' }), h('div', { className: 'row' }, soundBtn(), btn('■ ' + w.stop, () => back(() => finish(ses.i < ses.n))))));
+}
 
 function picture(t) {
   const total = t.op === '-' ? t.a : t.a + t.b;
@@ -432,16 +567,19 @@ function picture(t) {
 
 function ask() {
   const t = nextTask(st, PLAN[ses.n][ses.i], ses.prev);
-  const w = W(), g = growth(ses.base + ses.i), sc = scene(g, ses.i / ses.n), line = ses.i === 0 ? mission(w, g, place()) : plot(t, w, g);
+  const w = W(), g = growth(ses.base + ses.i), n = ses.base + ses.i, d3 = D3 && !st.flat;
+  const sc = d3 ? { win: () => Game.solve() } : scene(g, ses.i / ses.n), line = d3 ? plot3(t, w, n) : ses.i === 0 ? mission(w, g, place()) : plot(t, w, g);
   let typed = '', r = 0, over = false;
-  const go = () => ses.i < ses.n ? ask() : finish(false), proceed = () => event(ses.base + ses.i) ? celebrate(ses.base + ses.i, go) : go();
+  const go = () => ses.i < ses.n ? next() : finish(false), proceed = () => event(ses.base + ses.i) ? celebrate(ses.base + ses.i, go) : go();
   const slot = h('span', { className: 'slot' }, '?'), say = h('p', { className: 'say', role: 'status' }), pic = h('div'), pad = h('div');
   const [before, after] = text(t).split('?');
   const task = t.story
     ? h('div', { className: 'task story' }, storyLines(t, w, icon).map((l, i) => h('div', {}, l, i === 2 && ' ', i === 2 && slot)))
     : h('div', { className: 'task' }, before, slot, after);
-  const picOn = () => pic.replaceChildren(picture(t));
-  if (t.pic) picOn();
+  const picOn = () => d3 ? Game.demo() : pic.replaceChildren(picture(t));
+  const touch = d3 && t.pic && ses.i === 0 ? w.touch : '', speech = `${line} ${spoken(t, w)} ${touch}`.trim();
+  if (t.pic && !d3) picOn();
+  if (d3 && t.pic) say.textContent = w.touch;
   const draw = () => { slot.textContent = typed || '?'; };
   const digit = d => { if (typed.length < 3) { typed += d; draw(); } };
   const back = () => { typed = typed.slice(0, -1); draw(); };
@@ -459,20 +597,25 @@ function ask() {
     ses.i++; ses.prev = { ...t, r }; save();
     dots.textContent = progress(ses.i, ses.n); sc.win(ses.i / ses.n, g.stage ? g : { ...g, crack: g.crack + 1 });
     say.textContent = r ? w.ok : w.self; auto(`${say.textContent} ${fact(t, w)}`);
-    const next = btn('➜ ' + w.next, proceed, { className: 'main' });
-    pad.replaceChildren(h('p', { className: 'center' }, next)); next.focus();
+    const onward = btn('➜ ' + w.next, proceed, { className: 'main' });
+    pad.replaceChildren(h('p', { className: 'center' }, onward)); onward.focus(); if (d3) { bar.replaceChildren(pips(ses.i, ses.n), h('span')); fit(); }
   };
   const dots = h('span', { className: 'dots', role: 'img', ariaLabel: `Задание ${ses.i + 1} из ${ses.n}` }, progress(ses.i, ses.n));
   pad.append(h('div', { className: 'keys' },
     [...'1234567890'].map(d => btn(d, () => digit(d))),
     btn('⌫', back, { ariaLabel: w.erase }), btn('✋ ' + w.help, help, { style: 'font-size:18px;grid-column:span 2' }),
     btn('✓ ' + w.done, check, { className: 'ok' })));
-  show(h('div', { className: 'row', style: 'justify-content:space-between' }, dots,
+  const bar = h('div', { className: 'top' }, pips(ses.i, ses.n), h('div', { className: 'row' }, say3(speech), ibtn('pause', w.pause, () => sheet(null))));
+  if (d3) {
+    task.className = 'plate' + (t.story ? ' story' : ''); pad.className = 'dock';
+    Game.task(t, { island: isle(n), kind: itemKind(t, n), prize: n, pic: t.pic, onCount: k => { const b = h('div', { className: 'tally', ariaHidden: 'true' }, String(k)); app.append(b); setTimeout(() => b.remove(), 950); auto(k + '.'); } });
+    show3('solve', bar, h('div', { className: 'mid', style: 'top:calc(64px + env(safe-area-inset-top))' }, task, say), pad);
+  } else show(h('div', { className: 'row', style: 'justify-content:space-between' }, dots,
       h('div', { className: 'row' }, listen(`${line} ${spoken(t, w)}`.trim()),
         btn('⏸ ' + w.pause, () => { if (over) return pause(proceed); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); app.className = 'child'; onKey = k; }); }))),
     sc.box, line && h('p', { className: 'line' }, line), task, pic, say, pad);
-  app.className = 'child';
-  auto(`${line} ${spoken(t, w)}`.trim());
+  if (!d3) app.className = 'child';
+  auto(speech);
   onKey = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^\d$/.test(e.key)) digit(e.key);
@@ -493,11 +636,23 @@ function finish(early) {
   after(rec, early ? W().early : W().all);
 }
 
+function roam() {
+  const w = W(); Game.progress(eaten()); Game.pal(palOf(growth(eaten())));
+  flight([h('span'), h('div', { className: 'row' }, soundBtn(), ibtn('home', w.home, home))], '', null);
+}
 function after(rec, title) {
-  chosen = null;
+  chosen = null; const d3 = D3 && !st.flat;
   const moods = h('div', { className: 'row center' }, [['ok', 'Спокойно'], ['hard', 'Тяжело']].map(([m, l]) => btn(l, e => {
     rec.mood = m; save(); [...moods.children].forEach(b => b.ariaPressed = String(b === e.currentTarget));
   }, { ariaPressed: 'false' })));
+  if (d3) {
+    const w = W(), full = !rec.early && !rec.refused; Game.progress(eaten()); Game.title(isle(eaten() + 11)); if (full) Game.party(9); if (full) title = w.saved;
+    show3('', h('div', { className: 'mid', style: 'top:max(28px,8vh)' }, h('h1', { style: 'font-size:clamp(32px,6.500vw,60px)' }, title), full && st.reward && h('div', { style: 'font-size:30px' }, `${w.now}: ${st.reward}`)),
+      h('div', { className: 'foot' }, full && btn('▶ ' + w.free, roam, { className: 'main' }),
+        h('div', { className: 'card adult', lang: 'ru', style: 'max-width:min(480px,94vw)' }, h('div', { className: 'row center' }, 'Взрослому: ', !rec.refused && moods, btn('На главную', home)),
+          h('label', {}, 'Что помогло или помешало: ', h('input', { maxLength: 200, oninput: e => { rec.note = e.target.value; save(); } })))));
+    return auto(full ? `${title} ${w.roam}` : title);
+  }
   show(h('div', { className: 'center' },
     h('h1', {}, title),
     rec.n > 0 && Object.assign(h('div', { className: 'born' }), { innerHTML: petSvg(growth(eaten()), !rec.early) }),
@@ -564,6 +719,8 @@ function adult() {
     h('ol', {},
       h('li', {}, `Одно и то же место и время. Сейчас занятие — ${sessionLen(st)} зад. Лучше 2–3 коротких подхода в день, чем один длинный.`),
       h('li', {}, 'Перед экраном 2–5 минут игры с предметами: показать самому, сделать вместе, дать сделать ему.'),
+      h('li', {}, 'В игре он ведёт пальцем по экрану (или стрелками) и летит к столбу света. Отпустит — дракон долетит сам. На острове можно нажимать на предметы: дракон их соберёт, зажжёт или уберёт, а голос посчитает.'),
+      h('li', {}, 'После всех заданий открывается свободный полёт. Заранее скажите, когда он закончится.'),
       h('li', {}, 'Одна короткая фраза за раз. Потом молча подождите 5–10 секунд: ему нужно время на обработку.'),
       h('li', {}, 'Ошибка — не «неправильно», а «давай посмотрим». Приложение само покажет картинку, а потом ответ.'),
       h('li', {}, 'Нажал ✋ или ⏸ — похвалите: он попросил словом или кнопкой, а не отказом.'),
@@ -585,12 +742,14 @@ function adult() {
         [['pl', 'польский, как в школе'], ['ru', 'русский']].map(([v, l]) => h('option', { value: v, selected: v === st.lang }, l)))),
       field('Голос:', h('select', { onchange: e => { st.voice = e.target.value === '1'; save(); } },
         [['1', 'читает задания сам'], ['0', 'только по кнопке 🔊']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === st.voice }, l)))),
+      field('Вид игры:', h('select', { onchange: e => { st.flat = e.target.value === '1'; save(); } }, [['0', '3D-полёт на драконе'], ['1', 'простые картинки (для слабого устройства или когда нужен покой)']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.flat }, l)))),
+      field('Звуки и музыка игры:', h('select', { onchange: e => { st.mute = e.target.value === '1'; save(); } }, [['0', 'включены'], ['1', 'выключены, остаётся только голос']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.mute }, l)))),
       h('div', { className: 'row' }, btn('Проверить голос', e => {
         e.currentTarget.nextSibling.textContent = st.lang === 'pl' ? 'Если ничего не слышно, проверьте громкость.' : !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';
         speak(spoken({ op: '+', a: 3, b: 2 }, W()));
       }), h('span', { role: 'status' })),
       field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, 🧱 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
-      field('Еда для питомца, до 4 картинок через пробел:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
+      field('Еда для питомца в простом виде, до 4 картинок через пробел:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
       field('Длина занятия:', h('select', { onchange: e => { st.len = Number(e.target.value); st.lenFrom = st.sessions.length; save(); adult(); } }, [3, 5, 8].map(n => h('option', { value: n, selected: n === sessionLen(st) }, n + ' зад.')))),
       h('p', { className: 'soft' }, 'Результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.'),
       h('div', { className: 'row' }, btn('Скачать копию', () => {
