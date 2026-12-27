@@ -327,9 +327,9 @@ function validState(x) {
 </script>
 
 <script src="lib/three.min.js"></script>
-<script src="creatures.js"></script>
-<script src="world.js"></script>
-<script src="game.js"></script>
+<script src="creatures.js?3"></script>
+<script src="world.js?3"></script>
+<script src="game.js?3"></script>
 <script>
 const TEST = new URLSearchParams(location.search).has('test');
 const KEY = TEST ? 'math-steps-test' : 'math-steps', app = document.getElementById('app');
@@ -711,6 +711,18 @@ function insights() {
     parts.length > 0 && statTable('Время', parts),
     pic + shown > 0 && h('p', {}, `Когда было трудно, картинки или второй попытки хватило в ${pic} из ${pic + shown} случаев.`)];
 }
+// Живая проверка: что браузер видит от геймпада.
+function padCheck() {
+  const out = h('pre', { style: 'white-space:pre-wrap;font:15px/1.5 ui-monospace,monospace;margin:0' }), box = h('div', { className: 'card' }, out);
+  const draw = () => {
+    if (!box.isConnected) return; requestAnimationFrame(draw);
+    const all = Game.allPads(), main = Game.pickPad();
+    out.textContent = !navigator.getGamepads ? 'Этот браузер не умеет работать с геймпадом. Откройте Chrome или Edge.' : !all.length ? 'Браузер не видит геймпад. Нажмите на нём любую кнопку. Если не помогло, переподключите его или откройте Chrome.'
+      : all.map(g => { const r = Game.readPad(g), dir = [r.x < -.3 && 'влево', r.x > .3 && 'вправо', r.y > .3 && 'вверх', r.y < -.3 && 'вниз'].filter(Boolean).join(' и ');
+        return `${g === main || g.index === main?.index ? '▶ игра слушает' : '– не используется'}: ${g.id}\nраскладка: ${g.mapping || 'нестандартная'}\nстик: ${dir || 'в центре'}\nкнопки: ${g.buttons.map((b, i) => b.pressed ? i : '').filter(x => x !== '').join(', ') || 'не нажаты'}\nоси: ${g.axes.map(a => a.toFixed(2)).join(' ')}`; }).join('\n\n');
+  };
+  requestAnimationFrame(draw); return box;
+}
 function gameEditor() {
   const name = h('input', { maxLength: 40, placeholder: 'название игры' }), how = h('input', { maxLength: 200, placeholder: 'как играете с числами' });
   return [h('h2', {}, 'Игры и прошлый опыт'),
@@ -769,6 +781,7 @@ function adult() {
       field('Голос:', h('select', { onchange: e => { st.voice = e.target.value === '1'; save(); } },
         [['1', 'читает задания сам'], ['0', 'только по кнопке 🔊']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === st.voice }, l)))),
       field('Вид игры:', h('select', { onchange: e => { st.flat = e.target.value === '1'; save(); } }, [['0', '3D-полёт на драконе'], ['1', 'простые картинки (для слабого устройства или когда нужен покой)']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.flat }, l)))),
+      typeof Game === 'object' && h('div', {}, btn('Проверить геймпад', e => e.currentTarget.replaceWith(padCheck()))),
       field('Звуки и музыка игры:', h('select', { onchange: e => { st.mute = e.target.value === '1'; save(); } }, [['0', 'включены'], ['1', 'выключены, остаётся только голос']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.mute }, l)))),
       h('div', { className: 'row' }, btn('Проверить голос', e => {
         e.currentTarget.nextSibling.textContent = st.lang === 'pl' ? 'Если ничего не слышно, проверьте громкость.' : !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';

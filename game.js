@@ -133,13 +133,33 @@ const Game = (() => {
 
   // Геймпад: стик или крестовина — полёт, A — огонь, B — ускорение, Start — пауза. На остальных экранах команды уходят в интерфейс.
   const pad = { x: 0, y: 0, was: [], dir: '', wait: 0, seen: false };
+  // Геймпадов в списке бывает несколько: у Switch датчик движения виден отдельным устройством. Берём тот, который трогали последним.
+  const NIN = /057e|nintendo|switch|joy-?con|pro controller/i, rest = new Map(), dead = v => Math.abs(v) < .2 ? 0 : clamp(Math.sign(v) * (Math.abs(v) - .2) / .7, -1, 1);
+  let chosenPad = -1;
+  const allPads = () => { try { return [...(navigator.getGamepads?.() ?? [])].filter(g => g?.connected); } catch { return []; } };
+  function pickPad() {
+    const all = allPads().filter(g => g.buttons.length >= 4 && g.axes.length >= 2 && !/imu|motion|accelerometer|gyro/i.test(g.id));
+    const active = all.find(g => readPad(g).busy);
+    if (active && !(all.some(g => g.index === chosenPad && readPad(g).busy))) chosenPad = active.index;
+    return all.find(g => g.index === chosenPad) ?? all[0];
+  }
+  function readPad(g) {
+    const std = g.mapping === 'standard', press = g.buttons.map(b => b.pressed || b.value > .5), ax = i => g.axes[i] ?? 0, key = g.index + g.id;
+    if (!rest.has(key)) rest.set(key, g.axes.map(v => !std && Math.abs(v) > .9 ? v : 0)); // курки в нестандартной раскладке в покое дают −1
+    const v = i => dead(ax(i) - (rest.get(key)[i] ?? 0));
+    let x = v(0), y = -v(1); if (std && Math.hypot(v(2), v(3)) > Math.hypot(x, y)) { x = v(2); y = -v(3); } // одиночный правый Joy-Con
+    if (std) { x += !!press[15] - !!press[14]; y += !!press[12] - !!press[13]; }
+    else if (g.axes.length === 10) { const h = ax(9); if (Math.abs(h) <= 1.01 && h !== 0) { const q = Math.round((h + 1) * 3.5) * Math.PI / 4; x += Math.sin(q); y += Math.cos(q); } } // крестовина одной осью
+    else if (g.axes.length >= 8) { x += Math.round(ax(6)); y -= Math.round(ax(7)); }
+    if (NIN.test(g.id)) { [press[0], press[1]] = [press[1], press[0]]; if (std) [press[2], press[3]] = [press[3], press[2]]; } // у Nintendo A/B и X/Y стоят наоборот
+    if (!std) press[9] = press[9] || press[10];
+    x = clamp(x, -1, 1); y = clamp(y, -1, 1); return { press, x, y, busy: press.some(Boolean) || Math.abs(x) + Math.abs(y) > .3 };
+  }
   function pollPad(dt) {
-    const g = [...(navigator.getGamepads?.() ?? [])].find(x => x?.connected), press = g ? g.buttons.map(b => b.pressed || b.value > .5) : [];
-    // У Nintendo A/B и X/Y стоят наоборот: меняем, чтобы работала буква, а не место.
-    if (/057e|nintendo|switch|joy-?con|pro controller/i.test(g?.id ?? '')) [press[0], press[1], press[2], press[3]] = [press[1], press[0], press[3], press[2]];
+    const g = pickPad(), { press, x, y } = g ? readPad(g) : { press: [], x: 0, y: 0 };
     const hit = (...n) => n.some(i => press[i] && !pad.was[i]);
     if (!!g !== pad.seen) { pad.seen = !!g; api.onPadSeen?.(pad.seen); }
-    const dead = v => Math.abs(v ?? 0) < .2 ? 0 : Math.sign(v) * (Math.abs(v) - .2) / .8, x = clamp(dead(g?.axes[0]) + !!press[15] - !!press[14], -1, 1), y = clamp(-dead(g?.axes[1]) + !!press[12] - !!press[13], -1, 1), flying = mode === 'fly' && !frozen;
+    const flying = mode === 'fly' && !frozen;
     pad.x = flying ? x * Math.abs(x) * .3 + x * .6 : 0; pad.y = flying ? y * .8 : 0;
     if (flying) { if (hit(0, 2, 7)) fire(); if (hit(1, 5)) api.boost(); }
     else {
@@ -325,7 +345,7 @@ const Game = (() => {
   }
 
   const api = {
-    SKINS, Snd, init, tick, act() { if (job?.pic && !frozen) hit(nextLive()); }, draw, fire, demo, solve, hatch, tap, kindOf, isDragon,
+    SKINS, Snd, init, tick, allPads, readPad, pickPad, act() { if (job?.pic && !frozen) hit(nextLive()); }, draw, fire, demo, solve, hatch, tap, kindOf, isDragon,
     get mode() { return mode; }, get job() { return job; }, get hero() { return hero; }, get quality() { return quality; }, set quality(q) { quality = q; resize(); },
     run(x) { running = x; last = 0; }, freeze(x) { frozen = x; }, inset(x) { inset = { l: 0, t: 0, r: 0, b: 0, ...x }; }, skin: setSkin, pal: setPal, board, boost() { input.boost = 2.2; Snd.on(); }, party(s) { party = s; },
     // Сколько всего решено: острова до этого номера уже цветные.
