@@ -1,9 +1,9 @@
 // node test.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const src = readFileSync(new URL('./index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade } =
-  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade }')();
+const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade, growth, event, plot, mission, segments, slug } =
+  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade, growth, event, plot, mission, segments, slug }')();
 
 const range = { add10: [2, 10], bond5: [1, 4], bond9: [1, 8], bond10: [1, 9], sub10: [1, 9], storyp: [3, 10], storym: [1, 9], teen: [10, 19], add9: [11, 18], add20: [11, 17], sub20: [2, 9], tens: [10, 100], two1: [22, 99] };
 for (const s of SKILLS) for (let i = 0; i < 3000; i++) {
@@ -61,12 +61,21 @@ for (let i = 0; i < 200; i++) {
   assert.deepEqual(periods(m).map(x => x.n), [28, 28]);
 }
 const say = (t, l = 'pl') => spoken(t, WORDS[l]);
-assert.equal(say({ op: '+', a: 5, b: 3 }), '5 dodać 3 równa się ile?');
-assert.equal(say({ op: '?', a: 2, b: 3 }), '2 dodać ile równa się 5?');
+assert.equal(say({ op: '+', a: 5, b: 3 }), '5 dodać 3, równa się ile?');
+assert.equal(say({ op: '?', a: 2, b: 3 }), '2 dodać ile, równa się 5.');
 assert.equal(say({ op: '-', a: 6, b: 1, story: 1 }), 'Było 6. Odjęto 1. Ile zostało?');
 assert.equal(say({ op: '-', a: 6, b: 1 }, 'ru'), '6 минус 1. Сколько будет?');
-assert.equal(fact({ op: '?', a: 2, b: 3 }, WORDS.pl), '2 dodać 3 równa się 5.');
+assert.equal(fact({ op: '?', a: 2, b: 3 }, WORDS.pl), '2 dodać 3, równa się 5.');
 assert.deepEqual(Object.keys(WORDS.pl), Object.keys(WORDS.ru));
 const old = fresh(); delete old.lang; delete old.voice;
 assert(!validState(old) && validState(upgrade(old)), 'старые результаты не теряются');
+assert.deepEqual([0, 2, 3, 8, 9, 17, 18, 21].map(n => { const g = growth(n); return [g.n, g.stage]; }), [[0, 0], [0, 0], [0, 1], [0, 1], [0, 2], [0, 2], [1, 0], [1, 1]]);
+assert.deepEqual([0, 1, 3, 9, 18, 21].map(event), [null, null, 'hatch', 'grew', 'adult', 'hatch']);
+assert.equal(plot({ op: '-' }, WORDS.pl, growth(3)), 'Smok zjada trochę.'); assert.equal(plot({ op: '-', story: 1 }, WORDS.pl, growth(3)), '');
+assert.equal(mission(WORDS.pl, growth(21), 1), 'Dinozaur idzie na wulkan. Pomóż mu!');
+assert.deepEqual(segments('Dobrze! Zrobiłeś to sam. 5 dodać 3, równa się 8.'), ['Dobrze!', 'Zrobiłeś to sam.', '5 dodać 3,', 'równa się 8.']);
+assert.equal(slug('równa się ile?'), 'rowna-sie-ile-q');
+const missing = new Set(), need = s => segments(s).forEach(x => existsSync(new URL(`./voice/${slug(x)}.mp3`, import.meta.url)) || missing.add(x));
+for (const s of SKILLS) for (let i = 0; i < 3000; i++) { const t = s.make(); need(spoken(t, WORDS.pl)); need(fact(t, WORDS.pl)); need(WORDS.pl.answer(t.ans)); }
+assert.deepEqual([...missing], [], 'нет озвучки: node voice-list.mjs > list.json && uv run make-voice.py list.json');
 console.log('ok');

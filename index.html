@@ -31,12 +31,27 @@ button{cursor:pointer}button.main{background:var(--main);border-color:var(--main
 .rod.x{background:#fff}.rod.x::after{font-size:26px}
 .one{width:22px;height:22px;border:2px solid var(--ink);border-radius:4px;background:var(--a)}.one.b{background:var(--b)}
 .say{min-height:1.5em;text-align:center;font-size:26px}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:460px;margin:0 auto}
 .keys button{font-size:30px;padding:10px 0}.keys .ok{grid-column:span 2;background:var(--main);color:#fff;font-size:24px}
 .adult{font-size:17px}.adult button,.adult select,.adult input{padding:6px 12px;min-height:44px}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .soft{color:var(--soft)}label{display:block;margin:10px 0}
-@media(max-width:460px){.frame{grid-template-columns:repeat(5,42px)}.cell{height:42px}.task{font-size:42px}.task.story{font-size:27px}}
+@media(max-width:460px){.frame{grid-template-columns:repeat(5,42px)}.cell{height:42px}.task{font-size:42px}.task.story{font-size:25px}.task{margin:4px 0}.line{font-size:19px;margin:0}.say{font-size:21px;margin:4px 0}.pic{gap:6px;margin:6px 0}.scene:not(.big){height:112px;margin:4px 0}.scene:not(.big) .hero{width:96px;height:104px}.goal{font-size:40px}main.child{padding:6px 12px}}
+@media(max-width:460px) and (max-height:800px){.frame{grid-template-columns:repeat(5,34px)}.cell{height:34px;font-size:21px}.rod{height:110px;background-size:100% 100%}}
+main.child{padding-top:8px}
+.scene{position:relative;height:170px;border-radius:18px;overflow:hidden;margin:8px 0}.scene.big{height:250px}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:absolute;bottom:6px;width:120px;height:130px;transform:translateX(-50%);transition:left 1.2s ease-in-out,bottom 1.2s}.big .hero{width:190px;height:206px}
+.hero svg{width:100%;height:100%;overflow:visible}.hero.hop{animation:hop .5s ease-out 2}
+.goal{position:absolute;right:8px;bottom:14px;font-size:52px;line-height:1}
+.food{position:absolute;right:30%;top:100%;font-size:38px;line-height:1;animation:food .8s ease-in forwards}
+.line{text-align:center;font-size:22px;margin:4px 0}
+.zoo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.zoo div{width:64px;height:70px}.zoo svg{width:100%;height:100%}
+.born{width:260px;height:282px;margin:8px auto;animation:born .9s ease-out}.born svg{width:100%;height:100%;overflow:visible}
+@keyframes hop{50%{margin-bottom:22px}}
+@keyframes food{to{right:calc(100% - var(--x) - 20px);top:45%;transform:scale(.4);opacity:0}}
+@keyframes born{from{transform:scale(.3)}70%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.hero{transition:none}.hero.hop,.born{animation:none}.food{display:none}}
 @media print{button,.noprint{display:none}}
 </style>
 </head>
@@ -88,7 +103,7 @@ const byId = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 
 const fresh = () => ({
   skills: Object.fromEntries(SKILLS.map(s => [s.id, { done: s.id === 'add10', stage: 'pic', run: [] }])),
-  sessions: [], log: [], games: GAMES.map(g => ({ ...g, prior: '' })), lang: 'pl', voice: true, reward: '', icons: '🚗 🦖 ⭐', len: 3, lenFrom: 0,
+  sessions: [], log: [], games: GAMES.map(g => ({ ...g, prior: '' })), lang: 'pl', voice: true, reward: '', icons: '🐟 🍖 🍓', len: 3, lenFrom: 0,
 });
 
 // r: 0 — сам, 1 — с подсказкой, 2 — ответ показан
@@ -191,27 +206,59 @@ function simulate(days = 28) {
   return st;
 }
 
+// Питомцы растут от каждого решённого задания: 3 — вылупился, 9 — подрос, 18 — взрослый, и появляется новое яйцо.
+const PETS = [
+  { kind: 'dragon', eye: '#a5e86b', c: ['#4a5165', '#1f2430', '#b9c6dc'] }, { kind: 'dino', look: 'rex', c: ['#e08a3c', '#9c5418', '#ffe6b8'] },
+  { kind: 'dragon', c: ['#4a7fd0', '#294d8c', '#d6ecff'] }, { kind: 'dino', look: 'frill', c: ['#c9655f', '#873833', '#ffdccf'] },
+  { kind: 'dragon', c: ['#8a63c4', '#563a85', '#f0dcff'] }, { kind: 'dino', look: 'plates', c: ['#7fa23a', '#4d6a1a', '#f1f3bd'] },
+];
+const GROWN = 18;
+// shortcut: после шестого питомца цвета повторяются; дорисовать, если он соберёт всех.
+function growth(total) {
+  const k = total % GROWN, n = Math.floor(total / GROWN);
+  return { n, pet: PETS[n % PETS.length], stage: k < 3 ? 0 : k < 9 ? 1 : 2, crack: k, left: (k < 3 ? 3 : k < 9 ? 9 : GROWN) - k };
+}
+// Что изменилось после очередного задания: hatch, grew, adult или null.
+function event(total) {
+  const k = total % GROWN;
+  return total > 0 && k === 0 ? 'adult' : k === 3 ? 'hatch' : k === 9 ? 'grew' : null;
+}
+
 // Всё, что видит и слышит ребёнок. Польские слова — как в школе.
 const WORDS = {
-  pl: { title: 'Gramy w liczby', got: 'Zebrane', first: 'Najpierw', collect: 'Zbierz', then: 'Potem', now: 'Teraz', pick: 'Wybierz', start: 'Start',
+  pl: { title: 'Smocza wyspa', got: 'Zebrane', first: 'Najpierw', collect: 'Zbierz', then: 'Potem', now: 'Teraz', pick: 'Wybierz', start: 'Start',
     pickSay: 'Wybierz obrazek. Potem naciśnij start.', done: 'Gotowe', help: 'Pomoc', next: 'Dalej', pause: 'Przerwa', stop: 'Koniec', listen: 'Posłuchaj', erase: 'Usuń',
     rest: 'Możesz pooddychać. Możesz się napić.', count: 'Policz na obrazku.', answer: n => `Odpowiedź: ${n}. Wpisz ${n}.`, self: 'Dobrze! Zrobiłeś to sam.', ok: 'Udało się!',
-    all: 'Wszystko zebrane!', early: 'Dobrze. Koniec.', later: 'Dobrze. Później.',
+    all: 'Udało się! Jesteśmy na miejscu!', early: 'Dobrze. Koniec.', later: 'Dobrze. Później.',
     was: 'Było', plus: 'Dodano', minus: 'Odjęto', askPlus: 'Ile jest razem?', askMinus: 'Ile zostało?',
-    q: (a, op, b) => `${a} ${op} ${b} równa się ile?`, miss: (a, w) => `${a} dodać ile równa się ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} równa się ${c}.`, ops: ['dodać', 'odjąć'] },
-  ru: { title: 'Играем в числа', got: 'Собрано', first: 'Сначала', collect: 'Собрать', then: 'Потом', now: 'Теперь', pick: 'Выбери', start: 'Начать',
+    who: { dragon: 'Smok', dino: 'Dinozaur' }, go: { dragon: 'leci', dino: 'idzie' }, places: ['na wyspę', 'na wulkan', 'w góry', 'do lasu'], helpHim: 'Pomóż mu!',
+    egg: 'W jajku ktoś śpi. Pomóż mu wyjść!', acts: { '+': 'zbiera jedzenie', '-': 'zjada trochę', '?': 'chce więcej' }, mine: 'Moje zwierzaki',
+    events: { hatch: x => `${x} się wykluł!`, grew: x => `${x} jest większy!`, adult: x => `${x} jest już duży! Jest nowe jajko.` },
+    q: (a, op, b) => `${a} ${op} ${b}, równa się ile?`, miss: (a, w) => `${a} dodać ile, równa się ${w}.`, fact: (a, op, b, c) => `${a} ${op} ${b}, równa się ${c}.`, ops: ['dodać', 'odjąć'] },
+  ru: { title: 'Остров драконов', got: 'Собрано', first: 'Сначала', collect: 'Собрать', then: 'Потом', now: 'Теперь', pick: 'Выбери', start: 'Начать',
     pickSay: 'Выбери картинку. Потом нажми начать.', done: 'Готово', help: 'Помоги', next: 'Дальше', pause: 'Пауза', stop: 'Закончить', listen: 'Послушать', erase: 'Стереть',
     rest: 'Можно подышать. Можно попить.', count: 'Посчитай по картинке.', answer: n => `Ответ: ${n}. Напиши ${n}.`, self: 'Верно! Ты сам.', ok: 'Получилось!',
-    all: 'Всё собрано!', early: 'Хорошо. Закончили.', later: 'Хорошо. Потом.',
+    all: 'Получилось! Мы на месте!', early: 'Хорошо. Закончили.', later: 'Хорошо. Потом.',
     was: 'Было', plus: 'Дали ещё', minus: 'Забрали', askPlus: 'Сколько стало?', askMinus: 'Сколько осталось?',
+    who: { dragon: 'Дракон', dino: 'Динозавр' }, go: { dragon: 'летит', dino: 'идёт' }, places: ['на остров', 'к вулкану', 'в горы', 'в лес'], helpHim: 'Помоги ему!',
+    egg: 'В яйце кто-то спит. Помоги ему выйти!', acts: { '+': 'собирает еду', '-': 'съедает немного', '?': 'хочет ещё' }, mine: 'Мои питомцы',
+    events: { hatch: x => `${x} вылупился!`, grew: x => `${x} вырос!`, adult: x => `${x} уже большой! Есть новое яйцо.` },
     q: (a, op, b) => `${a} ${op} ${b}. Сколько будет?`, miss: (a, w) => `${a} плюс сколько равно ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} равно ${c}.`, ops: ['плюс', 'минус'] },
 };
 const storyLines = (t, w, icon = '') => [`${w.was} ${t.a} ${icon}`.trim(), `${t.op === '-' ? w.minus : w.plus} ${t.b} ${icon}`.trim(), t.op === '-' ? w.askMinus : w.askPlus];
 const spoken = (t, w) => t.story ? storyLines(t, w).join('. ') : t.op === '?' ? w.miss(t.a, t.a + t.b) : w.q(t.a, w.ops[t.op === '-' ? 1 : 0], t.b);
 const fact = (t, w) => w.fact(t.a, w.ops[t.op === '-' ? 1 : 0], t.b, t.op === '-' ? t.a - t.b : t.a + t.b);
 
+// Озвучка: фраза делится на смысловые части, у каждой свой файл voice/<slug>.mp3. Паузы между ними ставит плеер.
+const segments = s => s.split(/(?<=[.,?!])\s+/);
+const slug = s => s.toLowerCase().replace('!', '-w').replace('?', '-q').replaceAll('ł', 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const mission = (w, g, place) => g.stage ? `${w.who[g.pet.kind]} ${w.go[g.pet.kind]} ${w.places[place]}. ${w.helpHim}` : w.egg;
+// Сюжет совпадает с действием: «+» собирает, «−» съедает, «?» не хватает. В текстовых задачах сюжет уже есть.
+const plot = (t, w, g) => g.stage && !t.story ? `${w.who[g.pet.kind]} ${w.acts[t.op]}.` : '';
+
 // Копии, сохранённые до появления языка и голоса.
-const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...x } : x;
+const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...x, icons: x.icons === '🚗 🦖 ⭐' ? '🐟 🍖 🍓' : x.icons } : x;
 
 function validState(x) {
   const okDate = d => typeof d === 'string';
@@ -245,7 +292,7 @@ function h(tag, props = {}, ...kids) {
 const btn = (label, onclick, props) => h('button', { type: 'button', onclick, ...props }, label);
 let onKey = null;
 addEventListener('keydown', e => onKey?.(e));
-function show(...kids) { onKey = null; window.speechSynthesis?.cancel(); app.className = ''; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
+function show(...kids) { onKey = null; hush(); app.className = ''; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
 
 const icons = () => { const l = st.icons.split(/\s+/).filter(Boolean).slice(0, 4); return l.length ? l : ['⭐']; };
 let icon = icons()[0], ses = null, chosen = null;
@@ -254,41 +301,115 @@ const newSession = () => ({ d: today(), h: new Date().getHours(), g: game().id, 
 const progress = (i, n) => icon.repeat(i) + '○'.repeat(n - i);
 
 const W = () => WORDS[st.lang];
+const player = new Audio();
+let turn = 0;
+function hush() { turn++; player.pause(); window.speechSynthesis?.cancel(); }
 const voices = () => window.speechSynthesis?.getVoices() ?? [];
 const voice = () => voices().find(v => v.lang.toLowerCase().startsWith(st.lang));
 // Пустой список — ещё не загрузился: пробуем. Есть голоса, но нет нужного языка — молчим, чужой голос исказит слова.
-const canSpeak = () => !!window.speechSynthesis && (!voices().length || !!voice());
+const deviceCan = () => !!window.speechSynthesis && (!voices().length || !!voice());
+const canSpeak = () => st.lang === 'pl' || deviceCan();
 voices();
-function speak(s) {
-  if (!canSpeak()) return;
+function deviceSpeak(s) {
+  if (!deviceCan()) return;
   const u = new SpeechSynthesisUtterance(s);
   u.voice = voice() ?? null; u.lang = { pl: 'pl-PL', ru: 'ru-RU' }[st.lang]; u.rate = .85;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  speechSynthesis.speak(u);
+}
+// Польский — готовые записи. Голос устройства остаётся для русского и на случай, если файл не загрузился.
+function speak(s) {
+  hush();
+  if (st.lang !== 'pl') return deviceSpeak(s);
+  const me = turn, q = segments(s), url = x => `voice/${slug(x)}.mp3`;
+  if (location.protocol !== 'file:') q.slice(1).forEach(x => fetch(url(x)).catch(() => {}));
+  const step = i => {
+    if (me !== turn || i === q.length) return;
+    player.onended = () => setTimeout(() => step(i + 1), q[i].endsWith(',') ? 400 : 600);
+    player.onerror = () => { if (me === turn) deviceSpeak(q.slice(i).join(' ')); };
+    player.src = url(q[i]); player.play().catch(() => {});
+  };
+  step(0);
 }
 const auto = s => { if (st.voice) speak(s); };
 const listen = s => canSpeak() && btn('🔊', () => speak(s), { ariaLabel: W().listen });
 
+// Рисунки — только наши постоянные строки, пользовательский текст сюда не попадает.
+function petSvg({ pet, stage, crack = 0 }, happy = false) {
+  const [c, d, b] = pet.c, L = `stroke="${d}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const wrap = x => `<svg viewBox="0 0 120 130" aria-hidden="true">${x}</svg>`;
+  if (!stage) return wrap(`<ellipse cx="60" cy="122" rx="44" ry="8" fill="#a9773d"/><path d="M60 22c24 0 36 36 36 58s-14 40-36 40-36-18-36-40 12-58 36-58z" fill="${b}" ${L}/>
+    <g fill="${c}"><circle cx="44" cy="62" r="8"/><circle cx="76" cy="52" r="6"/><circle cx="80" cy="88" r="9"/><circle cx="48" cy="98" r="6"/></g>
+    <g fill="none" ${L}>${crack > 0 ? '<path d="M36 72l10-8 8 10 10-9"/>' : ''}${crack > 1 ? '<path d="M64 65l9 11 9-9 9 9M60 30l-6 10 9 7-6 9"/>' : ''}</g>`);
+  const k = [0, .66, .84, 1][stage], dragon = pet.kind === 'dragon';
+  const wing = '<path d="M84 74c10-26 24-36 34-36-4 8-3 14 0 20-7-1-11 3-13 9-6-3-11 0-13 6z"/>';
+  const back = dragon ? `<g fill="${b}" ${L}>${wing}<g transform="matrix(-1 0 0 1 120 0)">${wing}</g></g>`
+    : pet.look === 'frill' ? `<path d="M60 4c30 0 50 20 48 44-2 20-20 30-48 30S14 68 12 48C10 24 30 4 60 4z" fill="${b}" ${L}/><g fill="${c}"><circle cx="24" cy="38" r="5"/><circle cx="96" cy="38" r="5"/><circle cx="60" cy="13" r="5"/></g>`
+    : pet.look === 'plates' ? `<g fill="${b}" ${L}><path d="M50 24l10-22 10 22z"/><path d="M28 34L22 10l22 12z"/><path d="M92 34l6-24-22 12z"/><path d="M26 82L8 70l20-8z"/><path d="M94 82l18-12-20-8z"/></g>` : '';
+  const horns = dragon ? `<g fill="${b}" ${L}><path d="M38 28L30 6l18 14z"/><path d="M82 28l8-22-18 14z"/></g>`
+    : pet.look === 'frill' ? `<g fill="#fff" ${L}><path d="M38 32l-4-20 14 14z"/><path d="M82 32l4-20-14 14z"/><path d="M55 54l5-13 5 13z"/></g>` : '';
+  const eyes = happy ? `<g fill="none" ${L}><path d="M38 44q7-9 14 0M68 44q7-9 14 0"/></g>`
+    : `<g fill="${pet.eye || '#fff'}" stroke="${d}" stroke-width="2"><circle cx="45" cy="42" r="9"/><circle cx="75" cy="42" r="9"/></g><circle cx="46" cy="43" r="5"/><circle cx="74" cy="43" r="5"/><g fill="#fff"><circle cx="48" cy="41" r="2"/><circle cx="76" cy="41" r="2"/></g>`;
+  const mouth = happy ? `<path d="M48 60q12 18 24 0z" fill="#8c2f39" ${L}/>` : `<path d="M50 62q10 8 20 0" fill="none" ${L}/>`;
+  const teeth = pet.look === 'rex' ? '<path d="M53 62l3 5 3-4zM61 63l3 4 3-5z" fill="#fff"/>' : '';
+  return wrap(`<g transform="translate(${60 * (1 - k)} ${126 * (1 - k)}) scale(${k})">${back}
+    <path d="M82 108c18 6 30-2 32-16 4 18-8 32-32 28z" fill="${c}" ${L}/>
+    <g fill="${c}" ${L}><ellipse cx="45" cy="120" rx="13" ry="7"/><ellipse cx="75" cy="120" rx="13" ry="7"/><ellipse cx="60" cy="94" rx="29" ry="28"/></g>
+    <ellipse cx="60" cy="98" rx="18" ry="20" fill="${b}"/><path d="M46 92h28M44 101h32M47 110h26" stroke="${c}" stroke-width="2" opacity=".5"/>
+    ${horns}<path d="M60 18c24 0 35 13 35 29S82 74 60 74 25 63 25 47s11-29 35-29z" fill="${c}" ${L}/>
+    <g fill="#ff9d8a" opacity=".55"><circle cx="33" cy="56" r="5"/><circle cx="87" cy="56" r="5"/></g>
+    <g fill="${d}"><circle cx="56" cy="53" r="1.8"/><circle cx="64" cy="53" r="1.8"/></g>${eyes}${mouth}${teeth}
+    <g fill="${c}" ${L}><ellipse cx="34" cy="90" rx="6" ry="10" transform="rotate(35 34 90)"/><ellipse cx="86" cy="90" rx="6" ry="10" transform="rotate(-35 86 90)"/></g></g>`);
+}
+const GOALS = ['🏝️', '🌋', '🏔️', '🌲'];
+function landSvg(place) {
+  const [sky, far, near] = [['#bfe4f2', '#6fb7cf', '#f0dca4'], ['#f7d3b5', '#b0705a', '#7d5548'], ['#d5e3f5', '#9fb4d3', '#f4f8fc'], ['#cdebd0', '#74a878', '#4f8557']][place];
+  const mid = ['<path d="M0 118q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v60H0z"/>', '<path d="M0 150l90-60 40 24 90-84h24l86 88 70-26v78H0z"/>', '<path d="M0 140l70-84 58 62 72-94 80 96 50-52 70 72v40H0z"/>',
+    '<path d="M0 130c30-50 60-50 90 0 24-60 60-60 86 0 30-46 62-46 88 0 26-56 60-56 84 0 18-30 36-30 52-10v60H0z"/>'][place];
+  const snow = place === 2 ? '<path d="M200 24l-22 29 13 6 10-7 12 9 11-8z" fill="#fff"/>' : place === 1 ? '<path d="M220 30h24l8 9-9 8-10-6-10 8-13-8z" fill="#ff8a3c"/>' : '';
+  return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="170" fill="${sky}"/><circle cx="54" cy="34" r="17" fill="#ffe08a"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="130" cy="34" rx="26" ry="9"/><ellipse cx="146" cy="27" rx="15" ry="9"/><ellipse cx="310" cy="28" rx="24" ry="8"/></g><g fill="${far}">${mid}</g>${snow}
+    <path d="M0 146q100-16 200-4t200-2v30H0z" fill="${near}"/></svg>`;
+}
+const place = () => st.sessions.length % 4;
+const eaten = () => st.sessions.reduce((x, s) => x + s.n, 0);
+// at: 0..1 — сколько пути пройдено
+function scene(g, at, big) {
+  const hero = h('div', { className: 'hero' }), box = h('div', { className: 'scene' + (big ? ' big' : ''), role: 'img', ariaLabel: W().title }), goal = h('div', { className: 'goal' }, g.stage ? GOALS[place()] : '');
+  box.innerHTML = landSvg(place()); box.append(goal, hero);
+  const set = (at, happy, g2 = g) => { const x = big || !g.stage ? 50 : 16 + at * 58; hero.innerHTML = petSvg(g2, happy); hero.style.left = x + '%'; box.style.setProperty('--x', x + '%'); hero.style.bottom = g.stage && g.pet.kind === 'dragon' && !big ? '22px' : ''; };
+  set(at, false);
+  return { box, win(at, g2) { set(at, true, g2); hero.classList.add('hop'); if (g.stage) box.append(h('div', { className: 'food' }, icon)); } };
+}
+function celebrate(total, go) {
+  const w = W(), ev = event(total), g = ev === 'adult' ? { ...growth(total - 1), stage: 3 } : growth(total), t = w.events[ev](w.who[g.pet.kind]), pic = h('div', { className: 'born' });
+  pic.innerHTML = petSvg(g, true);
+  show(h('div', { className: 'center' }, h('h1', {}, t), pic, h('p', {}, btn('➜ ' + w.next, go, { className: 'main' }))));
+  auto(t);
+}
+
 function home() {
   if (!icons().includes(icon)) icon = icons()[0];
-  const n = sessionLen(st), w = W(), cur = current(st), g = game(), got = st.sessions.reduce((x, s) => x + s.n, 0);
+  const n = sessionLen(st), w = W(), cur = current(st), g = game(), got = eaten(), pet = growth(got), goal = mission(w, pet, place());
   show(
-    h('div', { className: 'row', style: 'justify-content:space-between' }, listen(w.pickSay) || h('span'), btn('Взрослым', adult, { lang: 'ru' })),
+    h('div', { className: 'row', style: 'justify-content:space-between' }, listen(`${goal} ${w.pickSay}`) || h('span'), btn('Взрослым', adult, { lang: 'ru' })),
     h('div', { className: 'center' },
       h('h1', {}, w.title),
-      got > 0 && h('p', {}, `${w.got}: ${got} ${icon}`),
-      h('div', { className: 'card' }, h('p', {}, w.first + ': ', h('b', {}, g.name)), h('p', {}, w.collect + ': ', h('span', { className: 'dots' }, '○'.repeat(n))), st.reward && h('p', {}, w.then + ': ', h('b', {}, st.reward))),
+      scene(pet, 0, true).box,
+      h('p', { className: 'line' }, goal),
+      h('div', { className: 'card' }, h('div', {}, w.first + ': ', h('span', { className: 'dots' }, '○'.repeat(n))), st.reward && h('div', {}, w.then + ': ', h('b', {}, st.reward))),
       h('p', {}, w.pick + ':'),
       h('div', { className: 'row center' }, icons().map(i => btn(i, () => { icon = i; home(); }, { className: 'pick', ariaPressed: String(i === icon) }))),
       h('p', {}, btn('▶ ' + w.start, start, { className: 'main' })),
+      pet.n > 0 && h('div', { className: 'card' }, h('p', {}, w.mine), h('div', { className: 'zoo' }, Array.from({ length: pet.n }, (_, i) => { const d = h('div'); d.innerHTML = petSvg({ pet: PETS[i % PETS.length], stage: 3 }, true); return d; }))),
       h('div', { className: 'card adult', lang: 'ru' },
-        h('p', {}, h('b', {}, 'Взрослому. '), `Сначала 2–5 минут игры без экрана, потом «${w.start}».`),
+        h('p', {}, h('b', {}, 'Взрослому. '), `Сначала 2–5 минут игры без экрана («${g.name}»), потом «${w.start}».`),
         h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
         h('div', { className: 'row center' },
           h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
           btn('Отказался начинать', () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, w.later); })))));
 }
 
-function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession() }; ask(); }
+function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession(), base: eaten() }; ask(); }
 
 function picture(t) {
   const total = t.op === '-' ? t.a : t.a + t.b;
@@ -311,12 +432,13 @@ function picture(t) {
 
 function ask() {
   const t = nextTask(st, PLAN[ses.n][ses.i], ses.prev);
-  const w = W();
+  const w = W(), g = growth(ses.base + ses.i), sc = scene(g, ses.i / ses.n), line = ses.i === 0 ? mission(w, g, place()) : plot(t, w, g);
   let typed = '', r = 0, over = false;
+  const go = () => ses.i < ses.n ? ask() : finish(false), proceed = () => event(ses.base + ses.i) ? celebrate(ses.base + ses.i, go) : go();
   const slot = h('span', { className: 'slot' }, '?'), say = h('p', { className: 'say', role: 'status' }), pic = h('div'), pad = h('div');
   const [before, after] = text(t).split('?');
   const task = t.story
-    ? h('div', { className: 'task story' }, storyLines(t, w, icon).map(l => h('div', {}, l)), h('div', {}, slot))
+    ? h('div', { className: 'task story' }, storyLines(t, w, icon).map((l, i) => h('div', {}, l, i === 2 && ' ', i === 2 && slot)))
     : h('div', { className: 'task' }, before, slot, after);
   const picOn = () => pic.replaceChildren(picture(t));
   if (t.pic) picOn();
@@ -335,21 +457,22 @@ function ask() {
     if (!r) ses.rec.self++;
     if (t.target) { ses.rec.tn++; if (!r) ses.rec.ts++; }
     ses.i++; ses.prev = { ...t, r }; save();
-    dots.textContent = progress(ses.i, ses.n);
+    dots.textContent = progress(ses.i, ses.n); sc.win(ses.i / ses.n, g.stage ? g : { ...g, crack: g.crack + 1 });
     say.textContent = r ? w.ok : w.self; auto(`${say.textContent} ${fact(t, w)}`);
-    const next = btn('➜ ' + w.next, () => ses.i < ses.n ? ask() : finish(false), { className: 'main' });
+    const next = btn('➜ ' + w.next, proceed, { className: 'main' });
     pad.replaceChildren(h('p', { className: 'center' }, next)); next.focus();
   };
   const dots = h('span', { className: 'dots', role: 'img', ariaLabel: `Задание ${ses.i + 1} из ${ses.n}` }, progress(ses.i, ses.n));
   pad.append(h('div', { className: 'keys' },
     [...'1234567890'].map(d => btn(d, () => digit(d))),
-    btn('⌫', back, { ariaLabel: w.erase }), btn('✋ ' + w.help, help, { style: 'font-size:18px' }),
-    h('span'), btn('✓ ' + w.done, check, { className: 'ok' })));
+    btn('⌫', back, { ariaLabel: w.erase }), btn('✋ ' + w.help, help, { style: 'font-size:18px;grid-column:span 2' }),
+    btn('✓ ' + w.done, check, { className: 'ok' })));
   show(h('div', { className: 'row', style: 'justify-content:space-between' }, dots,
-      h('div', { className: 'row' }, listen(spoken(t, w)),
-        btn('⏸ ' + w.pause, () => { if (over) return pause(() => ses.i < ses.n ? ask() : finish(false)); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); onKey = k; }); }))),
-    task, pic, say, pad);
-  auto(spoken(t, w));
+      h('div', { className: 'row' }, listen(`${line} ${spoken(t, w)}`.trim()),
+        btn('⏸ ' + w.pause, () => { if (over) return pause(proceed); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); app.className = 'child'; onKey = k; }); }))),
+    sc.box, line && h('p', { className: 'line' }, line), task, pic, say, pad);
+  app.className = 'child';
+  auto(`${line} ${spoken(t, w)}`.trim());
   onKey = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^\d$/.test(e.key)) digit(e.key);
@@ -377,7 +500,7 @@ function after(rec, title) {
   }, { ariaPressed: 'false' })));
   show(h('div', { className: 'center' },
     h('h1', {}, title),
-    rec.n > 0 && h('p', { className: 'dots' }, icon.repeat(rec.n)),
+    rec.n > 0 && Object.assign(h('div', { className: 'born' }), { innerHTML: petSvg(growth(eaten()), !rec.early) }),
     !rec.early && !rec.refused && st.reward && h('p', { style: 'font-size:30px' }, W().now + ': ', h('b', {}, st.reward)),
     h('div', { className: 'card adult', lang: 'ru' }, h('p', {}, 'Взрослому: как прошло?'), !rec.refused && moods,
       h('label', {}, 'Что помогло или помешало: ', h('input', { maxLength: 200, oninput: e => { rec.note = e.target.value; save(); } }))),
@@ -463,11 +586,11 @@ function adult() {
       field('Голос:', h('select', { onchange: e => { st.voice = e.target.value === '1'; save(); } },
         [['1', 'читает задания сам'], ['0', 'только по кнопке 🔊']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === st.voice }, l)))),
       h('div', { className: 'row' }, btn('Проверить голос', e => {
-        e.currentTarget.nextSibling.textContent = !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';
+        e.currentTarget.nextSibling.textContent = st.lang === 'pl' ? 'Если ничего не слышно, проверьте громкость.' : !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';
         speak(spoken({ op: '+', a: 3, b: 2 }, W()));
       }), h('span', { role: 'status' })),
       field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, 🧱 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
-      field('Картинки через пробел (до 4), по его интересам:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
+      field('Еда для питомца, до 4 картинок через пробел:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
       field('Длина занятия:', h('select', { onchange: e => { st.len = Number(e.target.value); st.lenFrom = st.sessions.length; save(); adult(); } }, [3, 5, 8].map(n => h('option', { value: n, selected: n === sessionLen(st) }, n + ' зад.')))),
       h('p', { className: 'soft' }, 'Результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.'),
       h('div', { className: 'row' }, btn('Скачать копию', () => {
