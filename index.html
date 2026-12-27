@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Математика по шагам</title>
+<style>
+:root{--bg:#f3f5f2;--card:#fff;--ink:#26332f;--soft:#5b6a64;--line:#c3cdc7;--main:#2f6b5b;--a:#cfe3ee;--b:#f6e2b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:30px;margin:.4em 0}h2{font-size:23px;margin:1.4em 0 .4em}
+button,select,input{font:inherit;color:inherit;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 16px;min-height:48px;max-width:100%}
+button{cursor:pointer}button.main{background:var(--main);border-color:var(--main);color:#fff;font-size:26px;padding:16px 40px}
+:focus-visible{outline:4px solid #d08a1d;outline-offset:2px}
+[aria-pressed=true]{border-color:var(--main);box-shadow:inset 0 0 0 2px var(--main)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.center{justify-content:center;text-align:center}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:16px 0}
+.pick{font-size:44px;min-width:90px}
+.dots{font-size:28px;letter-spacing:6px;color:var(--main)}
+.task{font-size:52px;text-align:center;margin:12px 0}.story{font-size:32px}
+.slot{display:inline-block;min-width:1.7em;border-bottom:5px solid var(--main);text-align:center}
+.pic{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:12px 0}
+.frame{display:grid;grid-template-columns:repeat(5,48px);gap:4px}
+.cell{height:48px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:28px;line-height:1;position:relative}
+.cell.a{background:var(--a)}.cell.b{background:var(--b);border:3px solid #a8781c}.cell.gap{border:3px dashed var(--ink)}
+.x::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:var(--ink)}
+.x{color:transparent}
+.rod{width:22px;height:150px;border:2px solid var(--ink);border-radius:4px;position:relative;background:repeating-linear-gradient(var(--a) 0 13px,var(--ink) 13px 14.6px)}
+.rod.b{background:repeating-linear-gradient(var(--b) 0 13px,var(--ink) 13px 14.6px)}
+.rod.x{background:#fff}.rod.x::after{font-size:26px}
+.one{width:22px;height:22px;border:2px solid var(--ink);border-radius:4px;background:var(--a)}.one.b{background:var(--b)}
+.say{min-height:1.5em;text-align:center;font-size:26px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto}
+.keys button{font-size:30px;padding:10px 0}.keys .ok{grid-column:span 2;background:var(--main);color:#fff;font-size:24px}
+.adult{font-size:17px}.adult button,.adult select,.adult input{padding:6px 12px;min-height:44px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.soft{color:var(--soft)}label{display:block;margin:10px 0}
+@media(max-width:460px){.frame{grid-template-columns:repeat(5,42px)}.cell{height:42px}.task{font-size:42px}.task.story{font-size:27px}}
+@media print{button,.noprint{display:none}}
+</style>
+</head>
+<body><p id="test" hidden style="margin:0;padding:6px;text-align:center;font-size:16px;background:#f6e2b8">Тестовый режим: настоящие данные не меняются</p><main id="app"></main>
+
+<script id="logic">
+const R = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const sum = (a, b) => ({ op: '+', a, b, ans: a + b });
+const miss = (a, w) => ({ op: '?', a, b: w - a, ans: w - a });
+const dif = (a, b) => ({ op: '-', a, b, ans: a - b });
+
+// Порядок = порядок обучения.
+const SKILLS = [
+  { id: 'add10', name: 'Сложение до 10', make: () => { const a = R(1, 9); return sum(a, R(1, 10 - a)); },
+    desk: '10 одинаковых предметов.', say: '«Вот три. Ещё два. Сколько всего?»' },
+  { id: 'bond5', name: 'Состав чисел 3–5', make: () => { const w = R(3, 5); return miss(R(1, w - 1), w); },
+    desk: '5 предметов и стаканчик.', say: 'Покажите 5. Часть спрячьте под стаканчик. «Было пять. Вижу три. Сколько спрятано?» Поднимите стаканчик и проверьте.' },
+  { id: 'bond9', name: 'Состав чисел 6–9', make: () => { const w = R(6, 9); return miss(R(1, w - 1), w); },
+    desk: '9 предметов и стаканчик.', say: 'Та же игра со стаканчиком. Одно число (например, 7) берите несколько дней подряд.' },
+  { id: 'bond10', name: 'Состав числа 10', make: () => miss(R(1, 9), 10),
+    desk: 'Коробка от 10 яиц и 10 предметов.', say: '«Здесь семь. Сколько до десяти?» Пусть заполнит пустые места. Это главный шаг перед счётом до 20.' },
+  { id: 'sub10', name: 'Вычитание до 10', make: () => { const a = R(3, 10); return dif(a, R(1, a - 1)); },
+    desk: '10 предметов и коробка «убрали».', say: '«Было восемь. Убрали три. Сколько осталось?» Ребёнок сам убирает предметы.' },
+  { id: 'storyp', name: 'Задачи: стало больше', make: () => { const a = R(2, 7); return { ...sum(a, R(1, 10 - a)), story: 1 }; },
+    desk: 'Предметы и две карточки: «БЫЛО», «СТАЛО».', say: 'Разыграйте задачу руками, без лишних слов: «Было… Дали ещё… Стало…» Ребёнок повторяет фразу.' },
+  { id: 'storym', name: 'Задачи: стало меньше', make: () => { const a = R(4, 10); return { ...dif(a, R(1, a - 1)), story: 1 }; },
+    desk: 'Предметы и карточки: «БЫЛО», «СТАЛО».', say: '«Было… Забрали… Осталось…» Сначала действие, потом слова, потом запись.' },
+  { id: 'teen', name: 'Десяток и единицы (11–19)', make: () => { const n = R(1, 9); return R(0, 1) ? sum(10, n) : dif(10 + n, n); },
+    desk: 'Коробка на 10 (полная) и ещё 9 предметов.', say: '«Десять и ещё три — тринадцать». Не пересчитывайте десяток: он целый.' },
+  { id: 'add9', name: 'Прибавляем к 9', make: () => sum(9, R(2, 9)),
+    desk: 'Две коробки на 10 мест, 18 предметов.', say: '«В коробке девять. Пустое место одно. Переложи один. Теперь десять и ещё…»' },
+  { id: 'add20', name: 'Сложение через десяток', make: () => { const a = R(6, 8); return sum(a, R(11 - a, 9)); },
+    desk: 'Две коробки на 10 мест, 18 предметов.', say: '«Сначала до десяти. Потом остальное». Всегда одними и теми же словами.' },
+  { id: 'sub20', name: 'Вычитание через десяток', make: () => { const a = R(11, 18); return dif(a, R(a - 9, 9)); },
+    desk: 'Две коробки на 10 мест, 18 предметов.', say: '«Убираем до десяти. Потом ещё». Сначала вторая коробка, потом первая.' },
+  { id: 'tens', name: 'Десятки до 100', make: () => { const a = R(1, 9) * 10; return R(0, 1) && a < 100 - 10 ? sum(a, R(1, 10 - a / 10) * 10) : a > 10 ? dif(a, R(1, a / 10 - 1) * 10) : sum(a, 20); },
+    desk: 'Связки по 10 палочек.', say: '«Три десятка и два десятка — пять десятков. Это пятьдесят».' },
+  { id: 'two1', name: 'Двузначное + однозначное', make: () => { const u = R(1, 8); return sum(R(2, 9) * 10 + u, R(1, 9 - u)); },
+    desk: 'Связки по 10 палочек и 9 отдельных.', say: '«Десятки не трогаем. Складываем единицы».' },
+];
+// Игры с предметами перед экраном. Их система сравнивает между собой.
+const GAMES = [
+  { id: 'hide', name: 'Прятки', how: 'Предметы прячутся под стаканчик или в коробку. Он угадывает, сколько спрятано, и сам проверяет.' },
+  { id: 'shop', name: 'Магазин', how: 'Он продавец. Вы просите: «Дай три. И ещё два». Он считает, сколько отдал или сколько осталось.' },
+  { id: 'move', name: 'Прыжки по числам', how: 'Числа на листах по полу. Стоит на числе, прыгает вперёд (прибавили) или назад (убрали) и называет, куда попал.' },
+  { id: 'story', name: 'Миссия с любимыми игрушками', how: 'Его игрушки едут в гараж, едят или спасаются. Вы вводите число в сюжет: «Приехали пять. Ещё две. Сколько?»' },
+];
+const byId = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+
+const fresh = () => ({
+  skills: Object.fromEntries(SKILLS.map(s => [s.id, { done: s.id === 'add10', stage: 'pic', run: [] }])),
+  sessions: [], log: [], games: GAMES.map(g => ({ ...g, prior: '' })), reward: '', icons: '🚗 🦖 ⭐', len: 3, lenFrom: 0,
+});
+
+// r: 0 — сам, 1 — с подсказкой, 2 — ответ показан
+function record(st, id, r, date, q) {
+  const s = st.skills[id];
+  st.log = [...st.log, { d: date, id, r, q }].slice(-500);
+  s.run = [...s.run, { d: date, r }].slice(-6);
+  const last = n => s.run.length >= n ? s.run.slice(-n) : null;
+  const go = (done, stage) => Object.assign(s, { done, stage, run: [] });
+  if (s.done) {
+    if (s.run.slice(-4).filter(x => x.r).length >= 2) go(false, 'pic');
+  } else if (s.stage === 'pic') {
+    if (last(3)?.every(x => !x.r)) go(false, 'num');
+  } else if (last(2)?.every(x => x.r)) go(false, 'pic');
+  else if (last(6)?.filter(x => !x.r).length >= 5 && new Set(s.run.map(x => x.d)).size >= 2) go(true, 'num');
+}
+
+const PLAN = { 3: 'ETE', 5: 'EETTE', 8: 'EETTETTE' };
+const current = st => SKILLS.find(s => !st.skills[s.id].done);
+
+// Длина занятия: трудно или прервали — короче; три спокойных подряд — длиннее.
+function sessionLen(st) {
+  const L = [3, 5, 8]; let i = L.indexOf(st.len), good = 0;
+  for (const s of st.sessions.slice(st.lenFrom)) {
+    if (s.early || s.refused || s.mood === 'hard') { i = Math.max(0, i - 1); good = 0; }
+    else if (s.mood === 'ok' && ++good === 3) { i = Math.min(2, i + 1); good = 0; }
+  }
+  return L[i];
+}
+
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+// Оценка занятия 0..1: дошёл до конца, спокойно, сам решил новое. Чего не знаем, то не считаем. Отказ = 0.
+const score = s => s.refused ? 0 : mean([s.early ? 0 : 1, ...(s.mood ? [s.mood === 'ok' ? 1 : 0] : []), ...(s.tn ? [s.ts / s.tn] : [])]);
+
+function summary(list) {
+  const went = list.filter(s => !s.refused), calm = went.filter(s => s.mood);
+  const tn = went.reduce((x, s) => x + s.tn, 0);
+  return { n: list.length, score: mean(list.map(score)), start: mean(list.map(s => s.refused ? 0 : 1)), end: mean(went.map(s => s.early ? 0 : 1)),
+    calm: mean(calm.map(s => s.mood === 'ok' ? 1 : 0)), self: tn ? went.reduce((x, s) => x + s.ts, 0) / tn : null };
+}
+
+const TRY = 3, SURE = 6;
+// Прошлый опыт родителя весит как два занятия, потом его перевешивают новые данные.
+function gameStats(st) {
+  return st.games.map(g => {
+    const all = summary(st.sessions.filter(s => s.g === g.id)), pr = { good: 1, bad: 0 }[g.prior];
+    return { g, ...all, value: pr == null ? all.score ?? .5 : ((all.score ?? 0) * all.n + pr * 2) / (all.n + 2) };
+  });
+}
+
+// Сначала каждая игра по TRY раз поровну, потом лучшая; каждое 4-е занятие проверяем самую давнюю.
+function pickGame(st) {
+  const gs = gameStats(st), fewest = Math.min(...gs.map(x => x.n)), best = [...gs].sort((a, b) => b.value - a.value);
+  if (fewest < TRY) return best.find(x => x.n === fewest).g;
+  const lastUse = x => st.sessions.findLastIndex(s => s.g === x.g.id);
+  if (st.sessions.length % 4 === 3) return [...gs].sort((a, b) => lastUse(a) - lastUse(b))[0].g;
+  return best[0].g;
+}
+
+function verdict(st) {
+  const [a, b] = gameStats(st).filter(x => x.n).sort((x, y) => y.score - x.score);
+  if (!b || a.n < SURE || b.n < SURE) return `Пока рано делать вывод: нужно хотя бы по ${SURE} занятий с двумя лучшими играми.`;
+  if (a.score - b.score < .15) return `«${a.g.name}» и «${b.g.name}» работают примерно одинаково. Можно чередовать.`;
+  return `Похоже, лучше всего для него работает «${a.g.name}». Это наблюдение по ${a.n} занятиям, а не доказательство.`;
+}
+const partOfDay = h => h < 12 ? 'Утро' : h < 17 ? 'День' : 'Вечер';
+
+function nextTask(st, kind, prev) {
+  const easy = SKILLS.filter(s => st.skills[s.id].done), cur = current(st);
+  // После любой помощи следующее задание лёгкое.
+  const target = kind === 'T' && !prev?.r && cur;
+  const s = target || easy[R(0, easy.length - 1)] || cur;
+  let t; do t = s.make(); while (prev && t.a === prev.a && t.b === prev.b && t.op === prev.op);
+  return { ...t, id: s.id, target: !!target, pic: !st.skills[s.id].done && st.skills[s.id].stage === 'pic' };
+}
+
+const text = t => t.op === '?' ? `${t.a} + ? = ${t.a + t.b}` : `${t.a} ${t.op === '+' ? '+' : '−'} ${t.b} = ?`;
+
+const dayStr = ago => { const d = new Date(); d.setDate(d.getDate() - ago); return d.toLocaleDateString('sv'); };
+// Последние 14 дней и 14 дней до них.
+const periods = st => [[13, 0], [27, 14]].map(([from, to]) => summary(st.sessions.filter(s => s.d >= dayStr(from) && s.d <= dayStr(to))));
+
+// Только для тестового режима: вымышленный ребёнок, которому лучше всего подходит «Магазин».
+function simulate(days = 28) {
+  const st = fresh(), yes = p => Math.random() < p;
+  for (let ago = days - 1; ago >= 0; ago--) for (const h of [10, 18]) {
+    const g = pickGame(st).id, fit = g === 'shop' ? .92 : .62, n = sessionLen(st);
+    const rec = { d: dayStr(ago), h, g, n: 0, self: 0, tn: 0, ts: 0, min: 0, early: false, refused: !yes(fit), mood: null, note: '' };
+    for (let prev = null; !rec.refused && rec.n < n;) {
+      const t = nextTask(st, PLAN[n][rec.n], prev), k = yes(t.target ? fit - .1 : .97) ? 0 : yes(.7) ? 1 : 2;
+      record(st, t.id, k, rec.d, text(t));
+      rec.n++; rec.min += 1; if (!k) rec.self++;
+      if (t.target) { rec.tn++; if (!k) rec.ts++; }
+      prev = { ...t, r: k };
+      if (rec.n < n && yes(.03)) { rec.early = true; break; }
+    }
+    if (!rec.refused) rec.mood = yes(fit) ? 'ok' : 'hard';
+    st.sessions.push(rec);
+  }
+  return st;
+}
+
+function validState(x) {
+  const okDate = d => typeof d === 'string';
+  return !!x && [3, 5, 8].includes(x.len) && Number.isInteger(x.lenFrom) &&
+    typeof x.reward === 'string' && typeof x.icons === 'string' &&
+    SKILLS.every(s => { const k = x.skills?.[s.id]; return k && typeof k.done === 'boolean' && ['pic', 'num'].includes(k.stage) && Array.isArray(k.run) && k.run.every(a => okDate(a?.d) && [0, 1, 2].includes(a.r)); }) &&
+    Array.isArray(x.sessions) && x.sessions.every(s => okDate(s?.d) && Number.isFinite(s.n) && Number.isFinite(s.self) && Number.isFinite(s.min) &&
+      Number.isFinite(s.tn) && Number.isFinite(s.ts) && Number.isFinite(s.h) && typeof s.g === 'string' && typeof s.note === 'string') &&
+    Array.isArray(x.games) && x.games.length > 0 && x.games.every(g => ['id', 'name', 'how'].every(k => typeof g?.[k] === 'string') && ['', 'good', 'bad'].includes(g.prior)) &&
+    Array.isArray(x.log) && x.log.every(l => okDate(l?.d) && byId[l.id] && [0, 1, 2].includes(l.r) && typeof l.q === 'string');
+}
+</script>
+
+<script>
+const TEST = new URLSearchParams(location.search).has('test');
+const KEY = TEST ? 'math-steps-test' : 'math-steps', app = document.getElementById('app');
+const today = () => new Date().toLocaleDateString('sv');
+let st = fresh();
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) { let p = null; try { p = JSON.parse(raw); } catch {} if (validState(p)) st = p; else localStorage.setItem(KEY + '-broken', raw); }
+} catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { alert('Браузер не сохраняет результаты. Скачайте копию в разделе «Взрослым».'); } };
+
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  return e;
+}
+const btn = (label, onclick, props) => h('button', { type: 'button', onclick, ...props }, label);
+let onKey = null;
+addEventListener('keydown', e => onKey?.(e));
+function show(...kids) { onKey = null; window.speechSynthesis?.cancel(); app.className = ''; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
+
+const icons = () => { const l = st.icons.split(/\s+/).filter(Boolean).slice(0, 4); return l.length ? l : ['⭐']; };
+let icon = icons()[0], ses = null, chosen = null;
+const game = () => st.games.find(g => g.id === chosen) || pickGame(st);
+const newSession = () => ({ d: today(), h: new Date().getHours(), g: game().id, n: 0, self: 0, tn: 0, ts: 0, min: 0, early: false, refused: false, mood: null, note: '' });
+const progress = (i, n) => icon.repeat(i) + '○'.repeat(n - i);
+
+const ruVoice = () => window.speechSynthesis?.getVoices().find(v => v.lang.startsWith('ru'));
+window.speechSynthesis?.getVoices();
+function speak(s) {
+  const u = new SpeechSynthesisUtterance(s.replace('= ?', '').replace('?', 'сколько').replace('+', 'плюс').replace('−', 'минус').replace('=', 'равно'));
+  u.voice = ruVoice(); u.lang = 'ru-RU'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function home() {
+  if (!icons().includes(icon)) icon = icons()[0];
+  const n = sessionLen(st), cur = current(st), g = game(), got = st.sessions.reduce((x, s) => x + s.n, 0);
+  show(
+    h('div', { className: 'row', style: 'justify-content:flex-end' }, btn('Взрослым', adult)),
+    h('div', { className: 'center' },
+      h('h1', {}, 'Играем в числа'),
+      got > 0 && h('p', {}, `Собрано: ${got} ${icon}`),
+      h('div', { className: 'card' }, h('p', {}, 'Сначала: ', h('b', {}, g.name)), h('p', {}, 'Собрать: ', h('span', { className: 'dots' }, '○'.repeat(n))), st.reward && h('p', {}, 'Потом: ', h('b', {}, st.reward))),
+      h('p', {}, 'Выбери:'),
+      h('div', { className: 'row center' }, icons().map(i => btn(i, () => { icon = i; home(); }, { className: 'pick', ariaPressed: String(i === icon) }))),
+      h('p', {}, btn('Начать', start, { className: 'main' })),
+      h('div', { className: 'card adult' },
+        h('p', {}, h('b', {}, 'Взрослому. '), 'Сначала 2–5 минут игры без экрана, потом «Начать».'),
+        h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`),
+        h('div', { className: 'row center' },
+          h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
+          btn('Отказался начинать', () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, 'Хорошо. Потом.'); })))));
+}
+
+function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession() }; ask(); }
+
+function picture(t) {
+  const total = t.op === '-' ? t.a : t.a + t.b;
+  if (total > 20) {
+    const group = (n, c, gone = 0) => [
+      ...Array.from({ length: Math.floor(n / 10) }, (_, i, k = Math.floor(n / 10)) => h('div', { className: `rod ${c} ${i >= k - gone ? 'x' : ''}` })),
+      ...Array.from({ length: n % 10 }, () => h('div', { className: 'one ' + c }))];
+    return h('div', { className: 'pic', role: 'img', ariaLabel: 'Десятки и единицы' }, t.op === '-' ? group(t.a, '', t.b / 10) : [...group(t.a, ''), h('b', {}, '+'), ...group(t.b, 'b')]);
+  }
+  const cells = Array.from({ length: t.op === '?' ? total : total > 10 ? 20 : 10 }, (_, i) => {
+    if (i >= total) return h('div', { className: 'cell' });
+    const second = i >= (t.op === '-' ? t.a - t.b : t.a);
+    if (second && t.op === '?') return h('div', { className: 'cell gap' });
+    return h('div', { className: 'cell ' + (second ? (t.op === '-' ? 'a x' : 'b') : 'a') }, icon);
+  });
+  const frames = [];
+  for (let i = 0; i < cells.length; i += 10) frames.push(h('div', { className: 'frame' }, cells.slice(i, i + 10)));
+  return h('div', { className: 'pic', role: 'img', ariaLabel: 'Картинка к примеру ' + text(t) }, frames);
+}
+
+function ask() {
+  const t = nextTask(st, PLAN[ses.n][ses.i], ses.prev);
+  let typed = '', r = 0, over = false;
+  const slot = h('span', { className: 'slot' }, '?'), say = h('p', { className: 'say', role: 'status' }), pic = h('div'), pad = h('div');
+  const storyLines = [`Было ${t.a} ${icon}`, t.op === '-' ? `Забрали ${t.b} ${icon}` : `Дали ещё ${t.b} ${icon}`, t.op === '-' ? 'Сколько осталось?' : 'Сколько стало?'];
+  const [before, after] = text(t).split('?');
+  const task = t.story
+    ? h('div', { className: 'task story' }, storyLines.map(l => h('div', {}, l)), h('div', {}, slot))
+    : h('div', { className: 'task' }, before, slot, after);
+  const picOn = () => pic.replaceChildren(picture(t));
+  if (t.pic) picOn();
+  const draw = () => { slot.textContent = typed || '?'; };
+  const digit = d => { if (typed.length < 3) { typed += d; draw(); } };
+  const back = () => { typed = typed.slice(0, -1); draw(); };
+  const help = () => {
+    if (r === 0) { r = 1; picOn(); say.textContent = 'Посчитай по картинке.'; }
+    else { r = 2; picOn(); say.textContent = `Ответ: ${t.ans}. Напиши ${t.ans}.`; }
+  };
+  const check = () => {
+    if (!typed || over) return;
+    if (Number(typed) !== t.ans) { typed = ''; draw(); help(); return; }
+    over = true; onKey = null;
+    record(st, t.id, r, today(), text(t));
+    if (!r) ses.rec.self++;
+    if (t.target) { ses.rec.tn++; if (!r) ses.rec.ts++; }
+    ses.i++; ses.prev = { ...t, r }; save();
+    dots.textContent = progress(ses.i, ses.n);
+    say.textContent = r ? 'Получилось!' : 'Верно! Ты сам.';
+    const next = btn('Дальше', () => ses.i < ses.n ? ask() : finish(false), { className: 'main' });
+    pad.replaceChildren(h('p', { className: 'center' }, next)); next.focus();
+  };
+  const dots = h('span', { className: 'dots', role: 'img', ariaLabel: `Задание ${ses.i + 1} из ${ses.n}` }, progress(ses.i, ses.n));
+  pad.append(h('div', { className: 'keys' },
+    [...'1234567890'].map(d => btn(d, () => digit(d))),
+    btn('⌫', back, { ariaLabel: 'Стереть' }), btn('Помоги', help, { style: 'font-size:18px' }),
+    h('span'), btn('Готово', check, { className: 'ok' })));
+  show(h('div', { className: 'row', style: 'justify-content:space-between' }, dots,
+      h('div', { className: 'row' }, ruVoice() && btn('🔊', () => speak(t.story ? storyLines.join('. ').replaceAll(icon, '') : text(t)), { ariaLabel: 'Послушать' }),
+        btn('Пауза', () => { if (over) return pause(() => ses.i < ses.n ? ask() : finish(false)); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); onKey = k; }); }))),
+    task, pic, say, pad);
+  onKey = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^\d$/.test(e.key)) digit(e.key);
+    else if (e.key === 'Backspace') back();
+    else if (e.key === 'Enter' && !e.target.closest?.('button')) check();
+  };
+}
+
+function pause(resume) {
+  show(h('div', { className: 'center' }, h('h1', {}, 'Отдых'), h('p', {}, 'Можно подышать. Можно попить.'),
+    h('p', {}, btn('Дальше', resume, { className: 'main' })), h('p', {}, btn('Закончить', () => finish(ses.i < ses.n)))));
+}
+
+function finish(early) {
+  const rec = Object.assign(ses.rec, { n: ses.i, min: Math.round((Date.now() - ses.t0) / 6000) / 10, early });
+  st.sessions.push(rec); save();
+  after(rec, early ? 'Хорошо. Закончили.' : 'Всё собрано!');
+}
+
+function after(rec, title) {
+  chosen = null;
+  const moods = h('div', { className: 'row center' }, [['ok', 'Спокойно'], ['hard', 'Тяжело']].map(([m, l]) => btn(l, e => {
+    rec.mood = m; save(); [...moods.children].forEach(b => b.ariaPressed = String(b === e.currentTarget));
+  }, { ariaPressed: 'false' })));
+  show(h('div', { className: 'center' },
+    h('h1', {}, title),
+    rec.n > 0 && h('p', { className: 'dots' }, icon.repeat(rec.n)),
+    !rec.early && !rec.refused && st.reward && h('p', { style: 'font-size:30px' }, 'Теперь: ', h('b', {}, st.reward)),
+    h('div', { className: 'card adult' }, h('p', {}, 'Взрослому: как прошло?'), !rec.refused && moods,
+      h('label', {}, 'Что помогло или помешало: ', h('input', { maxLength: 200, oninput: e => { rec.note = e.target.value; save(); } }))),
+    h('p', {}, btn('На главную', home))));
+}
+
+const pct = x => x == null ? '—' : Math.round(x * 100) + '%';
+function statTable(first, rows) {
+  return h('div', { className: 'wrap' }, h('table', {}, h('tr', {}, [first, 'Оценка', 'Занятий', 'Начал', 'Закончил', 'Спокойно', 'Новое сам'].map(x => h('th', {}, x))),
+    rows.map(([name, x]) => h('tr', {}, [name, pct(x.score), String(x.n), pct(x.start), pct(x.end), pct(x.calm), pct(x.self)].map(c => h('td', {}, c))))));
+}
+function goals() {
+  const [now, was] = periods(st), done = SKILLS.filter(s => st.skills[s.id].done).length;
+  const row = (name, k, lo, hi = 1) => h('tr', {}, [name, pct(now[k]), pct(was[k]), hi < 1 ? `${pct(lo)}–${pct(hi)}` : `от ${pct(lo)}`,
+    now[k] == null ? 'нет данных' : now[k] < lo ? 'ниже' : now[k] > hi ? 'слишком легко' : 'в норме'].map(x => h('td', {}, x)));
+  return [h('h2', {}, 'Цель и показатели'),
+    h('p', {}, 'Главная цель: ', h('b', {}, `освоено ${done} из ${SKILLS.length} тем`), '. Остальное показывает, хорошо ли ему по пути.'),
+    h('div', { className: 'wrap' }, h('table', {}, h('tr', {}, ['', '14 дней', '14 до того', 'Ориентир', 'Сейчас'].map(x => h('th', {}, x))),
+      row('Начал без отказа', 'start', .8), row('Дошёл до конца', 'end', .8), row('Спокойно', 'calm', .8), row('Новое сам', 'self', .6, .9)))];
+}
+function insights() {
+  const parts = ['Утро', 'День', 'Вечер'].map(p => [p, summary(st.sessions.filter(s => partOfDay(s.h) === p))]).filter(([, x]) => x.n);
+  const pic = st.log.filter(l => l.r === 1).length, shown = st.log.filter(l => l.r === 2).length;
+  return [h('h2', {}, 'Что работает именно для него'), h('p', {}, h('b', {}, verdict(st))),
+    statTable('Игра', gameStats(st).map(x => [x.g.name, x])),
+    parts.length > 0 && statTable('Время', parts),
+    pic + shown > 0 && h('p', {}, `Когда было трудно, картинки или второй попытки хватило в ${pic} из ${pic + shown} случаев.`)];
+}
+function gameEditor() {
+  const name = h('input', { maxLength: 40, placeholder: 'название игры' }), how = h('input', { maxLength: 200, placeholder: 'как играете с числами' });
+  return [h('h2', {}, 'Игры и прошлый опыт'),
+    h('p', { className: 'soft' }, 'Добавьте игры, которые уже его увлекают, и отметьте, что работало раньше. Система начнёт с этого.'),
+    st.games.map(g => h('label', {}, g.name + ' ', h('select', { onchange: e => { g.prior = e.target.value; save(); } },
+      [['', 'не пробовали'], ['good', 'раньше работало'], ['bad', 'раньше не работало']].map(([v, l]) => h('option', { value: v, selected: v === g.prior }, l))))),
+    h('div', { className: 'row' }, name, how, btn('Добавить игру', () => {
+      if (!name.value.trim()) return name.focus();
+      st.games.push({ id: 'my' + Date.now(), name: name.value.trim(), how: how.value.trim(), prior: 'good' }); save(); adult();
+    }))];
+}
+
+function adult() {
+  const cur = current(st), errs = st.log.filter(l => l.r).slice(-8).reverse();
+  const status = s => st.skills[s.id].done ? 'Освоено' : s !== cur ? 'Впереди' : st.skills[s.id].stage === 'pic' ? 'Сейчас: с картинкой' : 'Сейчас: без картинки';
+  const field = (label, el) => h('label', {}, label + ' ', el);
+  const file = h('input', { type: 'file', accept: '.json', onchange: async () => {
+    let p = null; try { p = JSON.parse(await file.files[0].text()); } catch {}
+    if (!validState(p)) return alert('Это не файл копии из этого приложения. Ничего не изменено.');
+    if (confirm('Заменить текущие результаты данными из файла?')) { st = p; save(); adult(); }
+  } });
+  show(
+    h('div', { className: 'row noprint' }, btn('← К занятию', home), btn('Печать для специалиста', () => print()),
+      TEST ? [btn('Заполнить примером', () => { st = simulate(); save(); adult(); }), btn('Очистить тест', () => { st = fresh(); save(); adult(); }), btn('Выйти из теста', () => { location.search = ''; })]
+           : btn('Тестовый режим', () => { location.search = '?test'; })),
+    h('h1', {}, 'Для взрослых'),
+    cur ? h('div', { className: 'card' }, h('b', {}, 'Сейчас учим: ' + cur.name), h('p', {}, 'Подготовьте: ' + cur.desk), h('p', {}, 'Как показать: ' + cur.say))
+        : h('div', { className: 'card' }, 'Все шаги освоены. Пора добавлять новые темы.'),
+    ...goals(),
+    ...insights(),
+    h('h2', {}, 'Как проводить'),
+    h('ol', {},
+      h('li', {}, `Одно и то же место и время. Сейчас занятие — ${sessionLen(st)} зад. Лучше 2–3 коротких подхода в день, чем один длинный.`),
+      h('li', {}, 'Перед экраном 2–5 минут игры с предметами: показать самому, сделать вместе, дать сделать ему.'),
+      h('li', {}, 'Одна короткая фраза за раз. Потом молча подождите 5–10 секунд: ему нужно время на обработку.'),
+      h('li', {}, 'Ошибка — не «неправильно», а «давай посмотрим». Приложение само покажет картинку, а потом ответ.'),
+      h('li', {}, 'Нажал «Помоги» или «Пауза» — похвалите: он попросил словом или кнопкой, а не отказом.'),
+      h('li', {}, 'Не хочет начинать: предложите выбор («машинки или звёзды?») и одно самое лёгкое задание. Не заставляйте. Нажмите «Отказался начинать»: это тоже важные данные.'),
+      h('li', {}, 'После занятия отметьте «Спокойно» или «Тяжело»: от этого зависит длина следующего.')),
+    h('h2', {}, 'Шаги'),
+    h('p', { className: 'soft' }, 'Если он уже умеет или, наоборот, забыл, поправьте вручную.'),
+    h('div', { className: 'wrap' }, h('table', {}, SKILLS.map(s => h('tr', {}, h('td', {}, s.name), h('td', {}, status(s)),
+      h('td', { className: 'noprint' }, btn(st.skills[s.id].done ? 'Повторить' : 'Уже умеет', () => { st.skills[s.id] = { done: !st.skills[s.id].done, stage: 'pic', run: [] }; save(); adult(); }, { ariaLabel: `${s.name}: ${st.skills[s.id].done ? 'повторить' : 'уже умеет'}` })))))),
+    h('h2', {}, 'Последние занятия'),
+    st.sessions.length ? h('div', { className: 'wrap' }, h('table', {}, h('tr', {}, ['Дата', 'Игра', 'Заданий', 'Сам', 'Минут', 'Как прошло'].map(x => h('th', {}, x))),
+      st.sessions.slice(-14).reverse().map(s => h('tr', {}, [s.d, st.games.find(g => g.id === s.g)?.name || '—', s.n, s.self, s.min, [s.refused && 'отказ', s.early && 'прервали', { ok: 'спокойно', hard: 'тяжело' }[s.mood], s.note].filter(Boolean).join(', ') || '—'].map(x => h('td', {}, String(x))))))) : h('p', {}, 'Пока нет.'),
+    h('h2', {}, 'Где нужна была помощь'),
+    errs.length ? h('ul', {}, errs.map(l => h('li', {}, `${l.d}: ${l.q.replace('?', '…')} — ${l.r === 1 ? 'с картинкой' : 'ответ показан'} (${byId[l.id].name})`))) : h('p', {}, 'Пока нет.'),
+    h('div', { className: 'noprint' },
+      ...gameEditor(),
+      h('h2', {}, 'Настройки'),
+      field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, лего 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
+      field('Картинки через пробел (до 4), по его интересам:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
+      field('Длина занятия:', h('select', { onchange: e => { st.len = Number(e.target.value); st.lenFrom = st.sessions.length; save(); adult(); } }, [3, 5, 8].map(n => h('option', { value: n, selected: n === sessionLen(st) }, n + ' зад.')))),
+      h('p', { className: 'soft' }, 'Результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.'),
+      h('div', { className: 'row' }, btn('Скачать копию', () => {
+        const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })), download: `${TEST ? 'TEST-' : ''}math-steps-${today()}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      })),
+      field('Вернуть из копии:', file)),
+    h('h2', {}, 'Правила приложения'),
+    h('ul', {},
+      h('li', {}, 'Новое всегда между лёгкими заданиями. После подсказки следующее задание лёгкое.'),
+      h('li', {}, '3 верных подряд с картинкой — картинка убирается. 2 затруднения подряд — возвращается.'),
+      h('li', {}, 'Освоено: 5 из 6 сам, без картинки, минимум в два разных дня. Если забывает, шаг возвращается.'),
+      h('li', {}, 'Игры: каждую пробуем по 3 раза, потом чаще берём лучшую, а каждое 4-е занятие проверяем другую. Интересы меняются.'),
+      h('li', {}, 'Таймера нет. Помощь видна вам, но не ребёнку как оценка.')),
+    h('p', { className: 'soft' }, 'Это тренажёр, а не диагностика и не замена дефектолога и логопеда. Пороги выше выбраны из практики, а не взяты из одного исследования: меняйте их вместе со специалистом.'));
+  app.className = 'adult';
+}
+home();
+</script>
+</body>
+</html>
