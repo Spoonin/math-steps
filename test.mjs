@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const src = readFileSync(new URL('./index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods } =
-  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods }')();
+const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade } =
+  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade }')();
 
 const range = { add10: [2, 10], bond5: [1, 4], bond9: [1, 8], bond10: [1, 9], sub10: [1, 9], storyp: [3, 10], storym: [1, 9], teen: [10, 19], add9: [11, 18], add20: [11, 17], sub20: [2, 9], tens: [10, 100], two1: [22, 99] };
 for (const s of SKILLS) for (let i = 0; i < 3000; i++) {
@@ -60,4 +60,13 @@ for (let i = 0; i < 200; i++) {
   const m = simulate(); assert(validState(JSON.parse(JSON.stringify(m)))); assert.equal(m.sessions.length, 56);
   assert.deepEqual(periods(m).map(x => x.n), [28, 28]);
 }
+const say = (t, l = 'pl') => spoken(t, WORDS[l]);
+assert.equal(say({ op: '+', a: 5, b: 3 }), '5 dodać 3 równa się ile?');
+assert.equal(say({ op: '?', a: 2, b: 3 }), '2 dodać ile równa się 5?');
+assert.equal(say({ op: '-', a: 6, b: 1, story: 1 }), 'Było 6. Odjęto 1. Ile zostało?');
+assert.equal(say({ op: '-', a: 6, b: 1 }, 'ru'), '6 минус 1. Сколько будет?');
+assert.equal(fact({ op: '?', a: 2, b: 3 }, WORDS.pl), '2 dodać 3 równa się 5.');
+assert.deepEqual(Object.keys(WORDS.pl), Object.keys(WORDS.ru));
+const old = fresh(); delete old.lang; delete old.voice;
+assert(!validState(old) && validState(upgrade(old)), 'старые результаты не теряются');
 console.log('ok');

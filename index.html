@@ -50,31 +50,31 @@ const dif = (a, b) => ({ op: '-', a, b, ans: a - b });
 
 // Порядок = порядок обучения.
 const SKILLS = [
-  { id: 'add10', name: 'Сложение до 10', make: () => { const a = R(1, 9); return sum(a, R(1, 10 - a)); },
+  { id: 'add10', pl: '„Trzy dodać dwa. Ile jest razem?”', name: 'Сложение до 10', make: () => { const a = R(1, 9); return sum(a, R(1, 10 - a)); },
     desk: '10 одинаковых предметов.', say: '«Вот три. Ещё два. Сколько всего?»' },
-  { id: 'bond5', name: 'Состав чисел 3–5', make: () => { const w = R(3, 5); return miss(R(1, w - 1), w); },
+  { id: 'bond5', pl: '„Było pięć. Widzę trzy. Ile się schowało?”', name: 'Состав чисел 3–5', make: () => { const w = R(3, 5); return miss(R(1, w - 1), w); },
     desk: '5 предметов и стаканчик.', say: 'Покажите 5. Часть спрячьте под стаканчик. «Было пять. Вижу три. Сколько спрятано?» Поднимите стаканчик и проверьте.' },
-  { id: 'bond9', name: 'Состав чисел 6–9', make: () => { const w = R(6, 9); return miss(R(1, w - 1), w); },
+  { id: 'bond9', pl: '„Było siedem. Widzę pięć. Ile się schowało?”', name: 'Состав чисел 6–9', make: () => { const w = R(6, 9); return miss(R(1, w - 1), w); },
     desk: '9 предметов и стаканчик.', say: 'Та же игра со стаканчиком. Одно число (например, 7) берите несколько дней подряд.' },
-  { id: 'bond10', name: 'Состав числа 10', make: () => miss(R(1, 9), 10),
+  { id: 'bond10', pl: '„Jest siedem. Ile brakuje do dziesięciu?”', name: 'Состав числа 10', make: () => miss(R(1, 9), 10),
     desk: 'Коробка от 10 яиц и 10 предметов.', say: '«Здесь семь. Сколько до десяти?» Пусть заполнит пустые места. Это главный шаг перед счётом до 20.' },
-  { id: 'sub10', name: 'Вычитание до 10', make: () => { const a = R(3, 10); return dif(a, R(1, a - 1)); },
+  { id: 'sub10', pl: '„Osiem odjąć trzy. Ile zostało?”', name: 'Вычитание до 10', make: () => { const a = R(3, 10); return dif(a, R(1, a - 1)); },
     desk: '10 предметов и коробка «убрали».', say: '«Было восемь. Убрали три. Сколько осталось?» Ребёнок сам убирает предметы.' },
-  { id: 'storyp', name: 'Задачи: стало больше', make: () => { const a = R(2, 7); return { ...sum(a, R(1, 10 - a)), story: 1 }; },
+  { id: 'storyp', pl: '„Było pięć. Dodano dwa. Ile jest razem?”', name: 'Задачи: стало больше', make: () => { const a = R(2, 7); return { ...sum(a, R(1, 10 - a)), story: 1 }; },
     desk: 'Предметы и две карточки: «БЫЛО», «СТАЛО».', say: 'Разыграйте задачу руками, без лишних слов: «Было… Дали ещё… Стало…» Ребёнок повторяет фразу.' },
-  { id: 'storym', name: 'Задачи: стало меньше', make: () => { const a = R(4, 10); return { ...dif(a, R(1, a - 1)), story: 1 }; },
+  { id: 'storym', pl: '„Było pięć. Odjęto dwa. Ile zostało?”', name: 'Задачи: стало меньше', make: () => { const a = R(4, 10); return { ...dif(a, R(1, a - 1)), story: 1 }; },
     desk: 'Предметы и карточки: «БЫЛО», «СТАЛО».', say: '«Было… Забрали… Осталось…» Сначала действие, потом слова, потом запись.' },
-  { id: 'teen', name: 'Десяток и единицы (11–19)', make: () => { const n = R(1, 9); return R(0, 1) ? sum(10, n) : dif(10 + n, n); },
+  { id: 'teen', pl: '„Dziesięć dodać trzy równa się trzynaście.”', name: 'Десяток и единицы (11–19)', make: () => { const n = R(1, 9); return R(0, 1) ? sum(10, n) : dif(10 + n, n); },
     desk: 'Коробка на 10 (полная) и ещё 9 предметов.', say: '«Десять и ещё три — тринадцать». Не пересчитывайте десяток: он целый.' },
-  { id: 'add9', name: 'Прибавляем к 9', make: () => sum(9, R(2, 9)),
+  { id: 'add9', pl: '„Dziewięć dodać jeden równa się dziesięć. I jeszcze trzy.”', name: 'Прибавляем к 9', make: () => sum(9, R(2, 9)),
     desk: 'Две коробки на 10 мест, 18 предметов.', say: '«В коробке девять. Пустое место одно. Переложи один. Теперь десять и ещё…»' },
-  { id: 'add20', name: 'Сложение через десяток', make: () => { const a = R(6, 8); return sum(a, R(11 - a, 9)); },
+  { id: 'add20', pl: '„Najpierw do dziesięciu. Potem reszta.”', name: 'Сложение через десяток', make: () => { const a = R(6, 8); return sum(a, R(11 - a, 9)); },
     desk: 'Две коробки на 10 мест, 18 предметов.', say: '«Сначала до десяти. Потом остальное». Всегда одними и теми же словами.' },
-  { id: 'sub20', name: 'Вычитание через десяток', make: () => { const a = R(11, 18); return dif(a, R(a - 9, 9)); },
+  { id: 'sub20', pl: '„Najpierw odejmij do dziesięciu. Potem resztę.”', name: 'Вычитание через десяток', make: () => { const a = R(11, 18); return dif(a, R(a - 9, 9)); },
     desk: 'Две коробки на 10 мест, 18 предметов.', say: '«Убираем до десяти. Потом ещё». Сначала вторая коробка, потом первая.' },
-  { id: 'tens', name: 'Десятки до 100', make: () => { const a = R(1, 9) * 10; return R(0, 1) && a < 100 - 10 ? sum(a, R(1, 10 - a / 10) * 10) : a > 10 ? dif(a, R(1, a / 10 - 1) * 10) : sum(a, 20); },
+  { id: 'tens', pl: '„Trzy dziesiątki dodać dwie dziesiątki równa się pięć dziesiątek. To pięćdziesiąt.”', name: 'Десятки до 100', make: () => { const a = R(1, 9) * 10; return R(0, 1) && a < 100 - 10 ? sum(a, R(1, 10 - a / 10) * 10) : a > 10 ? dif(a, R(1, a / 10 - 1) * 10) : sum(a, 20); },
     desk: 'Связки по 10 палочек.', say: '«Три десятка и два десятка — пять десятков. Это пятьдесят».' },
-  { id: 'two1', name: 'Двузначное + однозначное', make: () => { const u = R(1, 8); return sum(R(2, 9) * 10 + u, R(1, 9 - u)); },
+  { id: 'two1', pl: '„Dziesiątki zostają. Dodajemy jedności.”', name: 'Двузначное + однозначное', make: () => { const u = R(1, 8); return sum(R(2, 9) * 10 + u, R(1, 9 - u)); },
     desk: 'Связки по 10 палочек и 9 отдельных.', say: '«Десятки не трогаем. Складываем единицы».' },
 ];
 // Игры с предметами перед экраном. Их система сравнивает между собой.
@@ -88,7 +88,7 @@ const byId = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 
 const fresh = () => ({
   skills: Object.fromEntries(SKILLS.map(s => [s.id, { done: s.id === 'add10', stage: 'pic', run: [] }])),
-  sessions: [], log: [], games: GAMES.map(g => ({ ...g, prior: '' })), reward: '', icons: '🚗 🦖 ⭐', len: 3, lenFrom: 0,
+  sessions: [], log: [], games: GAMES.map(g => ({ ...g, prior: '' })), lang: 'pl', voice: true, reward: '', icons: '🚗 🦖 ⭐', len: 3, lenFrom: 0,
 });
 
 // r: 0 — сам, 1 — с подсказкой, 2 — ответ показан
@@ -191,10 +191,32 @@ function simulate(days = 28) {
   return st;
 }
 
+// Всё, что видит и слышит ребёнок. Польские слова — как в школе.
+const WORDS = {
+  pl: { title: 'Gramy w liczby', got: 'Zebrane', first: 'Najpierw', collect: 'Zbierz', then: 'Potem', now: 'Teraz', pick: 'Wybierz', start: 'Start',
+    pickSay: 'Wybierz obrazek. Potem naciśnij start.', done: 'Gotowe', help: 'Pomoc', next: 'Dalej', pause: 'Przerwa', stop: 'Koniec', listen: 'Posłuchaj', erase: 'Usuń',
+    rest: 'Możesz pooddychać. Możesz się napić.', count: 'Policz na obrazku.', answer: n => `Odpowiedź: ${n}. Wpisz ${n}.`, self: 'Dobrze! Zrobiłeś to sam.', ok: 'Udało się!',
+    all: 'Wszystko zebrane!', early: 'Dobrze. Koniec.', later: 'Dobrze. Później.',
+    was: 'Było', plus: 'Dodano', minus: 'Odjęto', askPlus: 'Ile jest razem?', askMinus: 'Ile zostało?',
+    q: (a, op, b) => `${a} ${op} ${b} równa się ile?`, miss: (a, w) => `${a} dodać ile równa się ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} równa się ${c}.`, ops: ['dodać', 'odjąć'] },
+  ru: { title: 'Играем в числа', got: 'Собрано', first: 'Сначала', collect: 'Собрать', then: 'Потом', now: 'Теперь', pick: 'Выбери', start: 'Начать',
+    pickSay: 'Выбери картинку. Потом нажми начать.', done: 'Готово', help: 'Помоги', next: 'Дальше', pause: 'Пауза', stop: 'Закончить', listen: 'Послушать', erase: 'Стереть',
+    rest: 'Можно подышать. Можно попить.', count: 'Посчитай по картинке.', answer: n => `Ответ: ${n}. Напиши ${n}.`, self: 'Верно! Ты сам.', ok: 'Получилось!',
+    all: 'Всё собрано!', early: 'Хорошо. Закончили.', later: 'Хорошо. Потом.',
+    was: 'Было', plus: 'Дали ещё', minus: 'Забрали', askPlus: 'Сколько стало?', askMinus: 'Сколько осталось?',
+    q: (a, op, b) => `${a} ${op} ${b}. Сколько будет?`, miss: (a, w) => `${a} плюс сколько равно ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} равно ${c}.`, ops: ['плюс', 'минус'] },
+};
+const storyLines = (t, w, icon = '') => [`${w.was} ${t.a} ${icon}`.trim(), `${t.op === '-' ? w.minus : w.plus} ${t.b} ${icon}`.trim(), t.op === '-' ? w.askMinus : w.askPlus];
+const spoken = (t, w) => t.story ? storyLines(t, w).join('. ') : t.op === '?' ? w.miss(t.a, t.a + t.b) : w.q(t.a, w.ops[t.op === '-' ? 1 : 0], t.b);
+const fact = (t, w) => w.fact(t.a, w.ops[t.op === '-' ? 1 : 0], t.b, t.op === '-' ? t.a - t.b : t.a + t.b);
+
+// Копии, сохранённые до появления языка и голоса.
+const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...x } : x;
+
 function validState(x) {
   const okDate = d => typeof d === 'string';
   return !!x && [3, 5, 8].includes(x.len) && Number.isInteger(x.lenFrom) &&
-    typeof x.reward === 'string' && typeof x.icons === 'string' &&
+    Object.hasOwn(WORDS, x.lang) && typeof x.voice === 'boolean' && typeof x.reward === 'string' && typeof x.icons === 'string' &&
     SKILLS.every(s => { const k = x.skills?.[s.id]; return k && typeof k.done === 'boolean' && ['pic', 'num'].includes(k.stage) && Array.isArray(k.run) && k.run.every(a => okDate(a?.d) && [0, 1, 2].includes(a.r)); }) &&
     Array.isArray(x.sessions) && x.sessions.every(s => okDate(s?.d) && Number.isFinite(s.n) && Number.isFinite(s.self) && Number.isFinite(s.min) &&
       Number.isFinite(s.tn) && Number.isFinite(s.ts) && Number.isFinite(s.h) && typeof s.g === 'string' && typeof s.note === 'string') &&
@@ -210,7 +232,7 @@ const today = () => new Date().toLocaleDateString('sv');
 let st = fresh();
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) { let p = null; try { p = JSON.parse(raw); } catch {} if (validState(p)) st = p; else localStorage.setItem(KEY + '-broken', raw); }
+  if (raw) { let p = null; try { p = upgrade(JSON.parse(raw)); } catch {} if (validState(p)) st = p; else localStorage.setItem(KEY + '-broken', raw); }
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { alert('Браузер не сохраняет результаты. Скачайте копию в разделе «Взрослым».'); } };
 
@@ -223,7 +245,7 @@ function h(tag, props = {}, ...kids) {
 const btn = (label, onclick, props) => h('button', { type: 'button', onclick, ...props }, label);
 let onKey = null;
 addEventListener('keydown', e => onKey?.(e));
-function show(...kids) { onKey = null; window.speechSynthesis?.cancel(); app.className = ''; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
+function show(...kids) { onKey = null; window.speechSynthesis?.cancel(); app.className = ''; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST; scrollTo(0, 0); }
 
 const icons = () => { const l = st.icons.split(/\s+/).filter(Boolean).slice(0, 4); return l.length ? l : ['⭐']; };
 let icon = icons()[0], ses = null, chosen = null;
@@ -231,31 +253,39 @@ const game = () => st.games.find(g => g.id === chosen) || pickGame(st);
 const newSession = () => ({ d: today(), h: new Date().getHours(), g: game().id, n: 0, self: 0, tn: 0, ts: 0, min: 0, early: false, refused: false, mood: null, note: '' });
 const progress = (i, n) => icon.repeat(i) + '○'.repeat(n - i);
 
-const ruVoice = () => window.speechSynthesis?.getVoices().find(v => v.lang.startsWith('ru'));
-window.speechSynthesis?.getVoices();
+const W = () => WORDS[st.lang];
+const voices = () => window.speechSynthesis?.getVoices() ?? [];
+const voice = () => voices().find(v => v.lang.toLowerCase().startsWith(st.lang));
+// Пустой список — ещё не загрузился: пробуем. Есть голоса, но нет нужного языка — молчим, чужой голос исказит слова.
+const canSpeak = () => !!window.speechSynthesis && (!voices().length || !!voice());
+voices();
 function speak(s) {
-  const u = new SpeechSynthesisUtterance(s.replace('= ?', '').replace('?', 'сколько').replace('+', 'плюс').replace('−', 'минус').replace('=', 'равно'));
-  u.voice = ruVoice(); u.lang = 'ru-RU'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!canSpeak()) return;
+  const u = new SpeechSynthesisUtterance(s);
+  u.voice = voice() ?? null; u.lang = { pl: 'pl-PL', ru: 'ru-RU' }[st.lang]; u.rate = .85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+const auto = s => { if (st.voice) speak(s); };
+const listen = s => canSpeak() && btn('🔊', () => speak(s), { ariaLabel: W().listen });
 
 function home() {
   if (!icons().includes(icon)) icon = icons()[0];
-  const n = sessionLen(st), cur = current(st), g = game(), got = st.sessions.reduce((x, s) => x + s.n, 0);
+  const n = sessionLen(st), w = W(), cur = current(st), g = game(), got = st.sessions.reduce((x, s) => x + s.n, 0);
   show(
-    h('div', { className: 'row', style: 'justify-content:flex-end' }, btn('Взрослым', adult)),
+    h('div', { className: 'row', style: 'justify-content:space-between' }, listen(w.pickSay) || h('span'), btn('Взрослым', adult, { lang: 'ru' })),
     h('div', { className: 'center' },
-      h('h1', {}, 'Играем в числа'),
-      got > 0 && h('p', {}, `Собрано: ${got} ${icon}`),
-      h('div', { className: 'card' }, h('p', {}, 'Сначала: ', h('b', {}, g.name)), h('p', {}, 'Собрать: ', h('span', { className: 'dots' }, '○'.repeat(n))), st.reward && h('p', {}, 'Потом: ', h('b', {}, st.reward))),
-      h('p', {}, 'Выбери:'),
+      h('h1', {}, w.title),
+      got > 0 && h('p', {}, `${w.got}: ${got} ${icon}`),
+      h('div', { className: 'card' }, h('p', {}, w.first + ': ', h('b', {}, g.name)), h('p', {}, w.collect + ': ', h('span', { className: 'dots' }, '○'.repeat(n))), st.reward && h('p', {}, w.then + ': ', h('b', {}, st.reward))),
+      h('p', {}, w.pick + ':'),
       h('div', { className: 'row center' }, icons().map(i => btn(i, () => { icon = i; home(); }, { className: 'pick', ariaPressed: String(i === icon) }))),
-      h('p', {}, btn('Начать', start, { className: 'main' })),
-      h('div', { className: 'card adult' },
-        h('p', {}, h('b', {}, 'Взрослому. '), 'Сначала 2–5 минут игры без экрана, потом «Начать».'),
-        h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`),
+      h('p', {}, btn('▶ ' + w.start, start, { className: 'main' })),
+      h('div', { className: 'card adult', lang: 'ru' },
+        h('p', {}, h('b', {}, 'Взрослому. '), `Сначала 2–5 минут игры без экрана, потом «${w.start}».`),
+        h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
         h('div', { className: 'row center' },
           h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
-          btn('Отказался начинать', () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, 'Хорошо. Потом.'); })))));
+          btn('Отказался начинать', () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, w.later); })))));
 }
 
 function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession() }; ask(); }
@@ -281,12 +311,12 @@ function picture(t) {
 
 function ask() {
   const t = nextTask(st, PLAN[ses.n][ses.i], ses.prev);
+  const w = W();
   let typed = '', r = 0, over = false;
   const slot = h('span', { className: 'slot' }, '?'), say = h('p', { className: 'say', role: 'status' }), pic = h('div'), pad = h('div');
-  const storyLines = [`Было ${t.a} ${icon}`, t.op === '-' ? `Забрали ${t.b} ${icon}` : `Дали ещё ${t.b} ${icon}`, t.op === '-' ? 'Сколько осталось?' : 'Сколько стало?'];
   const [before, after] = text(t).split('?');
   const task = t.story
-    ? h('div', { className: 'task story' }, storyLines.map(l => h('div', {}, l)), h('div', {}, slot))
+    ? h('div', { className: 'task story' }, storyLines(t, w, icon).map(l => h('div', {}, l)), h('div', {}, slot))
     : h('div', { className: 'task' }, before, slot, after);
   const picOn = () => pic.replaceChildren(picture(t));
   if (t.pic) picOn();
@@ -294,8 +324,8 @@ function ask() {
   const digit = d => { if (typed.length < 3) { typed += d; draw(); } };
   const back = () => { typed = typed.slice(0, -1); draw(); };
   const help = () => {
-    if (r === 0) { r = 1; picOn(); say.textContent = 'Посчитай по картинке.'; }
-    else { r = 2; picOn(); say.textContent = `Ответ: ${t.ans}. Напиши ${t.ans}.`; }
+    if (r === 0) { r = 1; picOn(); auto(say.textContent = w.count); }
+    else { r = 2; picOn(); auto(say.textContent = w.answer(t.ans)); }
   };
   const check = () => {
     if (!typed || over) return;
@@ -306,19 +336,20 @@ function ask() {
     if (t.target) { ses.rec.tn++; if (!r) ses.rec.ts++; }
     ses.i++; ses.prev = { ...t, r }; save();
     dots.textContent = progress(ses.i, ses.n);
-    say.textContent = r ? 'Получилось!' : 'Верно! Ты сам.';
-    const next = btn('Дальше', () => ses.i < ses.n ? ask() : finish(false), { className: 'main' });
+    say.textContent = r ? w.ok : w.self; auto(`${say.textContent} ${fact(t, w)}`);
+    const next = btn('➜ ' + w.next, () => ses.i < ses.n ? ask() : finish(false), { className: 'main' });
     pad.replaceChildren(h('p', { className: 'center' }, next)); next.focus();
   };
   const dots = h('span', { className: 'dots', role: 'img', ariaLabel: `Задание ${ses.i + 1} из ${ses.n}` }, progress(ses.i, ses.n));
   pad.append(h('div', { className: 'keys' },
     [...'1234567890'].map(d => btn(d, () => digit(d))),
-    btn('⌫', back, { ariaLabel: 'Стереть' }), btn('Помоги', help, { style: 'font-size:18px' }),
-    h('span'), btn('Готово', check, { className: 'ok' })));
+    btn('⌫', back, { ariaLabel: w.erase }), btn('✋ ' + w.help, help, { style: 'font-size:18px' }),
+    h('span'), btn('✓ ' + w.done, check, { className: 'ok' })));
   show(h('div', { className: 'row', style: 'justify-content:space-between' }, dots,
-      h('div', { className: 'row' }, ruVoice() && btn('🔊', () => speak(t.story ? storyLines.join('. ').replaceAll(icon, '') : text(t)), { ariaLabel: 'Послушать' }),
-        btn('Пауза', () => { if (over) return pause(() => ses.i < ses.n ? ask() : finish(false)); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); onKey = k; }); }))),
+      h('div', { className: 'row' }, listen(spoken(t, w)),
+        btn('⏸ ' + w.pause, () => { if (over) return pause(() => ses.i < ses.n ? ask() : finish(false)); const nodes = [...app.childNodes], k = onKey; pause(() => { show(nodes); onKey = k; }); }))),
     task, pic, say, pad);
+  auto(spoken(t, w));
   onKey = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^\d$/.test(e.key)) digit(e.key);
@@ -328,14 +359,15 @@ function ask() {
 }
 
 function pause(resume) {
-  show(h('div', { className: 'center' }, h('h1', {}, 'Отдых'), h('p', {}, 'Можно подышать. Можно попить.'),
-    h('p', {}, btn('Дальше', resume, { className: 'main' })), h('p', {}, btn('Закончить', () => finish(ses.i < ses.n)))));
+  const w = W();
+  show(h('div', { className: 'center' }, h('h1', {}, w.pause), h('p', {}, w.rest),
+    h('p', {}, btn('▶ ' + w.next, resume, { className: 'main' })), h('p', {}, btn('■ ' + w.stop, () => finish(ses.i < ses.n)))));
 }
 
 function finish(early) {
   const rec = Object.assign(ses.rec, { n: ses.i, min: Math.round((Date.now() - ses.t0) / 6000) / 10, early });
   st.sessions.push(rec); save();
-  after(rec, early ? 'Хорошо. Закончили.' : 'Всё собрано!');
+  after(rec, early ? W().early : W().all);
 }
 
 function after(rec, title) {
@@ -346,10 +378,11 @@ function after(rec, title) {
   show(h('div', { className: 'center' },
     h('h1', {}, title),
     rec.n > 0 && h('p', { className: 'dots' }, icon.repeat(rec.n)),
-    !rec.early && !rec.refused && st.reward && h('p', { style: 'font-size:30px' }, 'Теперь: ', h('b', {}, st.reward)),
-    h('div', { className: 'card adult' }, h('p', {}, 'Взрослому: как прошло?'), !rec.refused && moods,
+    !rec.early && !rec.refused && st.reward && h('p', { style: 'font-size:30px' }, W().now + ': ', h('b', {}, st.reward)),
+    h('div', { className: 'card adult', lang: 'ru' }, h('p', {}, 'Взрослому: как прошло?'), !rec.refused && moods,
       h('label', {}, 'Что помогло или помешало: ', h('input', { maxLength: 200, oninput: e => { rec.note = e.target.value; save(); } }))),
-    h('p', {}, btn('На главную', home))));
+    h('p', {}, btn('На главную', home, { lang: 'ru' }))));
+  auto(title);
 }
 
 const pct = x => x == null ? '—' : Math.round(x * 100) + '%';
@@ -391,7 +424,7 @@ function adult() {
   const status = s => st.skills[s.id].done ? 'Освоено' : s !== cur ? 'Впереди' : st.skills[s.id].stage === 'pic' ? 'Сейчас: с картинкой' : 'Сейчас: без картинки';
   const field = (label, el) => h('label', {}, label + ' ', el);
   const file = h('input', { type: 'file', accept: '.json', onchange: async () => {
-    let p = null; try { p = JSON.parse(await file.files[0].text()); } catch {}
+    let p = null; try { p = upgrade(JSON.parse(await file.files[0].text())); } catch {}
     if (!validState(p)) return alert('Это не файл копии из этого приложения. Ничего не изменено.');
     if (confirm('Заменить текущие результаты данными из файла?')) { st = p; save(); adult(); }
   } });
@@ -400,7 +433,7 @@ function adult() {
       TEST ? [btn('Заполнить примером', () => { st = simulate(); save(); adult(); }), btn('Очистить тест', () => { st = fresh(); save(); adult(); }), btn('Выйти из теста', () => { location.search = ''; })]
            : btn('Тестовый режим', () => { location.search = '?test'; })),
     h('h1', {}, 'Для взрослых'),
-    cur ? h('div', { className: 'card' }, h('b', {}, 'Сейчас учим: ' + cur.name), h('p', {}, 'Подготовьте: ' + cur.desk), h('p', {}, 'Как показать: ' + cur.say))
+    cur ? h('div', { className: 'card' }, h('b', {}, 'Сейчас учим: ' + cur.name), h('p', {}, 'Подготовьте: ' + cur.desk), h('p', {}, 'Как показать: ' + cur.say), h('p', {}, 'По-польски: ', h('b', { lang: 'pl' }, cur.pl)))
         : h('div', { className: 'card' }, 'Все шаги освоены. Пора добавлять новые темы.'),
     ...goals(),
     ...insights(),
@@ -410,7 +443,7 @@ function adult() {
       h('li', {}, 'Перед экраном 2–5 минут игры с предметами: показать самому, сделать вместе, дать сделать ему.'),
       h('li', {}, 'Одна короткая фраза за раз. Потом молча подождите 5–10 секунд: ему нужно время на обработку.'),
       h('li', {}, 'Ошибка — не «неправильно», а «давай посмотрим». Приложение само покажет картинку, а потом ответ.'),
-      h('li', {}, 'Нажал «Помоги» или «Пауза» — похвалите: он попросил словом или кнопкой, а не отказом.'),
+      h('li', {}, 'Нажал ✋ или ⏸ — похвалите: он попросил словом или кнопкой, а не отказом.'),
       h('li', {}, 'Не хочет начинать: предложите выбор («машинки или звёзды?») и одно самое лёгкое задание. Не заставляйте. Нажмите «Отказался начинать»: это тоже важные данные.'),
       h('li', {}, 'После занятия отметьте «Спокойно» или «Тяжело»: от этого зависит длина следующего.')),
     h('h2', {}, 'Шаги'),
@@ -425,7 +458,15 @@ function adult() {
     h('div', { className: 'noprint' },
       ...gameEditor(),
       h('h2', {}, 'Настройки'),
-      field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, лего 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
+      field('Язык заданий и голоса:', h('select', { onchange: e => { st.lang = e.target.value; save(); adult(); } },
+        [['pl', 'польский, как в школе'], ['ru', 'русский']].map(([v, l]) => h('option', { value: v, selected: v === st.lang }, l)))),
+      field('Голос:', h('select', { onchange: e => { st.voice = e.target.value === '1'; save(); } },
+        [['1', 'читает задания сам'], ['0', 'только по кнопке 🔊']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === st.voice }, l)))),
+      h('div', { className: 'row' }, btn('Проверить голос', e => {
+        e.currentTarget.nextSibling.textContent = !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';
+        speak(spoken({ op: '+', a: 3, b: 2 }, W()));
+      }), h('span', { role: 'status' })),
+      field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, 🧱 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
       field('Картинки через пробел (до 4), по его интересам:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
       field('Длина занятия:', h('select', { onchange: e => { st.len = Number(e.target.value); st.lenFrom = st.sessions.length; save(); adult(); } }, [3, 5, 8].map(n => h('option', { value: n, selected: n === sessionLen(st) }, n + ' зад.')))),
       h('p', { className: 'soft' }, 'Результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.'),
@@ -441,7 +482,7 @@ function adult() {
       h('li', {}, 'Игры: каждую пробуем по 3 раза, потом чаще берём лучшую, а каждое 4-е занятие проверяем другую. Интересы меняются.'),
       h('li', {}, 'Таймера нет. Помощь видна вам, но не ребёнку как оценка.')),
     h('p', { className: 'soft' }, 'Это тренажёр, а не диагностика и не замена дефектолога и логопеда. Пороги выше выбраны из практики, а не взяты из одного исследования: меняйте их вместе со специалистом.'));
-  app.className = 'adult';
+  app.className = 'adult'; app.lang = 'ru';
 }
 home();
 </script>
