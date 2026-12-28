@@ -93,6 +93,7 @@ main.child{padding-top:8px}
 .keyhint{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:24px;display:grid;grid-template-columns:repeat(3,58px);gap:8px}.keyhint i{height:58px;border-radius:14px;display:grid;place-items:center;background:#ffffffd9;box-shadow:0 5px 0 #8ea6d6}.keyhint i svg{width:30px;fill:#1d2b4a}.keyhint .up{grid-column:2}.keyhint .lf{grid-column:1}.keyhint .up,.keyhint .dn{opacity:.45}.keyhint i.on{opacity:1;background:#ffd23d;transform:translateY(4px);box-shadow:0 1px 0 #c97a10}
 .pads small{display:none;font:700 13px system-ui;opacity:.85}@media(hover:hover) and (pointer:fine){.pads small{display:block}}
 .pad .pads small{display:block;font-size:0}.pad .pads small::after{content:attr(data-pad);font-size:17px}.pad .keyhint,.pad .stick.ghost{display:none}.d3 button:focus{outline:5px solid #ffd23d;outline-offset:3px}
+.basket{display:inline-grid;justify-items:center;padding:8px 14px;border-radius:22px;background:#ffffffe6;color:#1d2b4a}.basket .pic{margin:0;gap:8px 14px}.basket .frame{grid-template-columns:repeat(5,34px)}.basket .cell{width:34px;height:34px;font-size:21px}.basket .rod{height:74px;width:14px;background-size:100% 100%}.basket .one{width:15px;height:15px}.basket .nums{font-size:38px;line-height:1.1;white-space:nowrap}@media(min-width:760px) and (min-height:561px){.basket .frame{grid-template-columns:repeat(5,44px)}.basket .cell{width:44px;height:44px;font-size:28px}}@media(max-height:560px){.basket .frame{grid-template-columns:repeat(5,27px)}.basket .cell{width:27px;height:27px;font-size:17px}}
 .arrow{position:absolute;left:50%;top:24%;width:92px;height:92px;margin-left:-46px;fill:#ffd23d;filter:drop-shadow(0 4px 0 #a85f00) drop-shadow(0 0 18px #ffb52e)}
 .sheet{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:#0b1f4a99;pointer-events:auto;padding:20px}
 .d3 details.card{max-width:min(520px,94vw);max-height:44vh;overflow:auto;padding:4px 14px}.d3 summary{cursor:pointer;padding:6px 0}.d3 .card .row{gap:8px}
@@ -280,6 +281,7 @@ const WORDS = {
     who: { dragon: 'Smok', dino: 'Dinozaur' }, go: { dragon: 'leci', dino: 'idzie' }, places: ['na wyspę', 'na wulkan', 'w góry', 'do lasu'], helpHim: 'Pomóż mu!',
     egg: 'W jajku ktoś śpi. Pomóż mu wyjść!', acts: { '+': 'zbiera jedzenie', '-': 'zjada trochę', '?': 'chce więcej' }, mine: 'Moje zwierzaki',
     pickDragon: 'Wybierz smoka. Potem naciśnij start.', fly: 'Leć do światła!', locked: { dragon: 'Mały smok jest zamknięty.', dino: 'Mały dinozaur jest zamknięty.' }, touch: 'Dotykaj i licz.', saved: 'Udało się! Zwierzaki są wolne!', roam: 'Możesz teraz polatać.', free: 'Lataj', fire: 'Ogień', fast: 'Szybciej', sound: 'Dźwięki', home: 'Dom',
+    has: (a, w) => `Smok ma ${a}. Chce ${w}.`, more: (a, b) => `Było ${a}. Dodano ${b}.`, less: (a, b) => `Było ${a}. Odjęto ${b}.`, gate: 'Leć przez bramę!', again: 'Leć jeszcze raz.', yes: 'Dobrze!',
     does: { crystal: 'Smok zbiera kryształy.', egg: 'Smok zbiera jajka.', fish: 'Smok zjada ryby.', crate: 'Smok rozbija skrzynie.', torch: 'Smok zapala pochodnie.' },
     events: { hatch: x => `${x} się wykluł!`, grew: x => `${x} jest większy!`, adult: x => `${x} jest już duży! Jest nowe jajko.` },
     q: (a, op, b) => `${a} ${op} ${b}, równa się ile?`, miss: (a, w) => `${a} dodać ile, równa się ${w}.`, fact: (a, op, b, c) => `${a} ${op} ${b}, równa się ${c}.`, ops: ['dodać', 'odjąć'] },
@@ -291,6 +293,7 @@ const WORDS = {
     who: { dragon: 'Дракон', dino: 'Динозавр' }, go: { dragon: 'летит', dino: 'идёт' }, places: ['на остров', 'к вулкану', 'в горы', 'в лес'], helpHim: 'Помоги ему!',
     egg: 'В яйце кто-то спит. Помоги ему выйти!', acts: { '+': 'собирает еду', '-': 'съедает немного', '?': 'хочет ещё' }, mine: 'Мои питомцы',
     pickDragon: 'Выбери дракона. Потом нажми начать.', fly: 'Лети к свету!', locked: { dragon: 'Маленький дракон заперт.', dino: 'Маленький динозавр заперт.' }, touch: 'Нажимай и считай.', saved: 'Получилось! Малыши свободны!', roam: 'Теперь можно полетать.', free: 'Летать', fire: 'Огонь', fast: 'Быстрее', sound: 'Звуки', home: 'Домой',
+    has: (a, w) => `У дракона ${a}. Хочет ${w}.`, more: (a, b) => `Было ${a}. Дали ещё ${b}.`, less: (a, b) => `Было ${a}. Забрали ${b}.`, gate: 'Лети через ворота!', again: 'Лети ещё раз.', yes: 'Хорошо!',
     does: { crystal: 'Дракон собирает кристаллы.', egg: 'Дракон собирает яйца.', fish: 'Дракон ест рыбу.', crate: 'Дракон разбивает ящики.', torch: 'Дракон зажигает факелы.' },
     events: { hatch: x => `${x} вылупился!`, grew: x => `${x} вырос!`, adult: x => `${x} уже большой! Есть новое яйцо.` },
     q: (a, op, b) => `${a} ${op} ${b}. Сколько будет?`, miss: (a, w) => `${a} плюс сколько равно ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} равно ${c}.`, ops: ['плюс', 'минус'] },
@@ -311,8 +314,23 @@ const plot = (t, w, g) => g.stage && !t.story ? `${w.who[g.pet.kind]} ${w.acts[t
 const itemKind = (t, n) => t.story ? 'fish' : t.op === '?' ? 'torch' : t.op === '-' ? (n % 2 ? 'crate' : 'fish') : n % 2 ? 'egg' : 'crystal';
 const plot3 = (t, w, n) => t.story || Math.max(t.a, t.a + (t.op === '-' ? 0 : t.b)) > 20 ? '' : w.does[itemKind(t, n)];
 
+// Задание внутри полёта: не вопрос, а то, что случилось. Ответ — ворота.
+const tale = (t, w) => t.op === '?' ? w.has(t.a, t.a + t.b) : t.op === '-' ? w.less(t.a, t.b) : w.more(t.a, t.b);
+function gateOptions(t) {
+  const k = t.id === 'tens' ? 10 : 1, near = [1, -1, 2, -2, 3, -3].map(d => t.ans + d * k).filter(n => n > 0 && n <= 100), i = R(0, 1), out = [t.ans, near[i], near[i + 1]];
+  for (let j = 2; j; j--) { const q = R(0, j); [out[j], out[q]] = [out[q], out[j]]; }
+  return out;
+}
+
 // Копии, сохранённые до появления языка и голоса.
 const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...x, icons: x.icons === '🚗 🦖 ⭐' ? '🐟 🍖 🍓' : x.icons } : x;
+
+// Занимались на двух устройствах без связи: занятия складываем, навыки и настройки берём из более свежей копии.
+function mergeStates(a, b) {
+  const [old, now] = (a.at ?? 0) < (b.at ?? 0) ? [a, b] : [b, a], uniq = (x, y) => { const seen = new Map(); for (const list of [x, y]) { const count = {}; for (const i of list) { const k = JSON.stringify(i), n = count[k] = (count[k] ?? 0) + 1; seen.set(k + n, i); } } return [...seen.values()].sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0); };
+  const ids = new Set(now.games.map(g => g.id));
+  return { ...now, sessions: uniq(old.sessions, now.sessions), log: uniq(old.log, now.log).slice(-500), games: [...now.games, ...old.games.filter(g => !ids.has(g.id))] };
+}
 
 function validState(x) {
   const okDate = d => typeof d === 'string';
@@ -329,7 +347,7 @@ function validState(x) {
 <script src="lib/three.min.js"></script>
 <script src="creatures.js?3"></script>
 <script src="world.js?3"></script>
-<script src="game.js?3"></script>
+<script src="game.js?4"></script>
 <script>
 const TEST = new URLSearchParams(location.search).has('test');
 const KEY = TEST ? 'math-steps-test' : 'math-steps', app = document.getElementById('app');
@@ -339,7 +357,35 @@ try {
   const raw = localStorage.getItem(KEY);
   if (raw) { let p = null; try { p = upgrade(JSON.parse(raw)); } catch {} if (validState(p)) st = p; else localStorage.setItem(KEY + '-broken', raw); }
 } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { alert('Браузер не сохраняет результаты. Скачайте копию в разделе «Взрослым».'); } };
+const save = () => { st.at = Date.now(); keep(); push(); };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { alert('Браузер не сохраняет результаты. Скачайте копию в разделе «Взрослым».'); } };
+
+// ---------- Домашний сервер: общий прогресс для всех устройств. Нет связи — всё копится здесь и уйдёт потом. ----------
+// Адрес хранится только на устройстве. Если игра открыта с самого сервера, он и есть адрес.
+const net = { url: localStorage.getItem('math-steps-server') ?? (/\.ts\.net$/.test(location.hostname) ? location.origin : ''), rev: Number(localStorage.getItem('math-steps-rev')) || 0, dirty: localStorage.getItem('math-steps-dirty') === '1', note: '', busy: false, timer: 0 };
+let playing = false;
+const mark = (rev, dirty) => { net.rev = rev; net.dirty = dirty; localStorage.setItem('math-steps-rev', rev); localStorage.setItem('math-steps-dirty', dirty ? '1' : '0'); };
+const tellNet = s => { net.note = s; const e = document.getElementById('net'); if (e) e.textContent = s; };
+function push() { if (TEST) return; mark(net.rev, true); if (net.url) { clearTimeout(net.timer); net.timer = setTimeout(sync, 1200); } }
+function adopt(p) { const own = { flat: st.flat, mute: st.mute }; st = { ...p, ...own }; keep(); }
+async function sync() {
+  if (TEST || !net.url || net.busy) return; net.busy = true;
+  const api = net.url + '/api/progress', ask = o => fetch(api, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...o });
+  try {
+    for (let k = 0; k < 4; k++) {
+      const r = await ask(); if (!r.ok) throw new Error(r.status); const { rev, state } = await r.json(), theirs = state && upgrade(state);
+      if (theirs && !validState(theirs)) throw new Error('state');
+      if (theirs && rev !== net.rev) { if (playing) break; const mine = net.dirty; adopt(mine ? mergeStates(st, theirs) : theirs); mark(rev, mine); if (app.querySelector('.skins') || app.querySelector('.scene.big')) home(); }
+      if (!net.dirty && theirs) break;
+      const at = st.at, w = await ask({ method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rev, state: st }) });
+      if (w.status === 409) continue; if (!w.ok) throw new Error(w.status);
+      mark((await w.json()).rev, st.at !== at); if (!net.dirty) break;
+    }
+    tellNet(net.dirty ? 'Есть несохранённое, отправлю после занятия.' : `Сохранено на сервере: ${new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}`);
+  } catch { tellNet('Сервер сейчас недоступен. Результаты сохранены на этом устройстве и отправятся позже.'); }
+  net.busy = false;
+}
+setInterval(() => { if (net.dirty) sync(); }, 60000); addEventListener('online', sync); document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -432,7 +478,7 @@ function speak(s) {
   };
   step(0);
 }
-const auto = s => { if (st.voice) speak(s); };
+const auto = s => { if (s && st.voice) speak(s); };
 const listen = s => canSpeak() && btn('🔊', () => speak(s), { ariaLabel: W().listen });
 
 // Рисунки — только наши постоянные строки, пользовательский текст сюда не попадает.
@@ -495,7 +541,7 @@ function adultCard(g, cur) {
     h('p', {}, `Сначала 2–5 минут игры без экрана («${g.name}»), потом «${W().start}».`), h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
     h('div', { className: 'row center' },
       h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); app.querySelector('details')?.setAttribute('open', ''); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
-      btn('Отказался начинать', refuse)));
+      btn('Просто полетать, без заданий', roam), btn('Отказался начинать', refuse)));
 }
 const refuse = () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, W().later); };
 function home3() {
@@ -542,7 +588,7 @@ function home() {
           btn('Отказался начинать', refuse)))));
 }
 
-function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession(), base: eaten() }; next(); }
+function start() { ses = { n: sessionLen(st), i: 0, t0: Date.now(), prev: null, rec: newSession(), base: eaten() }; playing = true; next(); }
 const next = () => D3 && !st.flat ? leg() : ask();
 // Перелёт к следующему острову. Управляет он сам; если отпустит, дракон долетит сам.
 function flight(top, speech, island, arrive) {
@@ -558,7 +604,33 @@ function flight(top, speech, island, arrive) {
   Game.onFrame = () => { const a = Game.arrow(); arrow.style.display = a == null ? 'none' : ''; if (a != null) arrow.style.transform = `rotate(${a}rad)`; };
   auto(speech);
 }
+// Обычный путь: задание встроено в полёт. Экран с примером и цифрами включается в разделе «Взрослым».
+function gateLeg() {
+  const w = W(), n = ses.base + ses.i, t = nextTask(st, PLAN[ses.n][ses.i], ses.prev), box = h('div', { className: 'mid', style: 'top:calc(66px + env(safe-area-inset-top));pointer-events:none' }), first = ses.i === 0;
+  Game.progress(n); Game.pal(palOf(growth(n)));
+  const line = tale(t, w), show = pic => box.replaceChildren(h('div', { className: 'basket' }, pic ? picture(t) : h('div', { className: 'nums' }, t.op === '?' ? `${t.a} ${icon} ➜ ${t.a + t.b} ${icon}` : `${t.a} ${icon} ${t.op === '-' ? '−' : '+'} ${t.b} ${icon}`)));
+  let r = 0;
+  const close = (rec, r) => { if (rec) { record(st, t.id, r, today(), text(t)); if (!r) ses.rec.self++; if (t.target) { ses.rec.tn++; if (!r) ses.rec.ts++; } } ses.i++; ses.prev = { ...t, r }; save(); };
+  flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(`${line} ${w.gate}`), ibtn('pause', w.pause, () => sheet(null)))], first ? `${w.locked[Game.isDragon(n) ? 'dragon' : 'dino']} ${w.fly}` : '', isle(n), () => rescue(t, n));
+  app.append(box);
+  const pic = !t.target || t.pic;
+  Game.gates({ options: gateOptions(t), answer: t.ans, dots: pic, wait: first ? 5 : 3,
+    onPick: (_, right) => { if (right) { box.remove(); close(true, r); return auto(`${w.yes} ${fact(t, w)}`); } r = Math.min(2, r + 1); show(true); auto(`${w.again} ${line}`); },
+    onSkip: () => { box.remove(); close(false, 0); } });
+  Game.after(first ? 4.6 : 2.6, () => { if (!box.isConnected || r) return; show(pic); auto(first ? `${line} ${w.gate}` : line); });
+}
+// Малыша освобождает он сам кнопкой огня; если не нажмёт, дракон справится без него.
+function rescue(t, n) {
+  const w = W(); let done = false;
+  Game.task(t, { island: isle(n), kind: 'crystal', prize: n, pic: false });
+  const go = () => { const on = () => ses.i < ses.n ? next() : finish(false); event(ses.base + ses.i) ? celebrate(ses.base + ses.i, on) : on(); };
+  const later = (s, f) => Game.after(s, () => { if (mark.isConnected) f(); else if (app.querySelector('.sheet')) later(1, f); });
+  const fire = () => { if (done) return; done = true; Game.solve(); b.remove(); later(3.6, go); };
+  const b = btn([svg('fire'), w.fire], fire, { className: 'main' }), mark = h('div', { className: 'foot' }, b);
+  show3('solve', h('div', { className: 'top' }, pips(ses.i, ses.n), ibtn('pause', w.pause, () => sheet(null))), mark); b.focus({ preventScroll: true }); later(5, fire);
+}
 function leg() {
+  if (st.ask !== 'keys') return gateLeg();
   const w = W(), n = ses.base + ses.i; Game.progress(n); Game.pal(palOf(growth(n)));
   const speech = (ses.i ? '' : w.locked[Game.isDragon(n) ? 'dragon' : 'dino'] + ' ') + w.fly;
   const go = () => flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(speech), ibtn('pause', w.pause, () => sheet(null)))], speech, isle(n), ask);
@@ -667,6 +739,7 @@ function roam() {
   flight([h('span'), h('div', { className: 'row' }, soundBtn(), ibtn('home', w.home, home))], '', null);
 }
 function after(rec, title) {
+  playing = false;
   chosen = null; const d3 = D3 && !st.flat;
   const moods = h('div', { className: 'row center' }, [['ok', 'Спокойно'], ['hard', 'Тяжело']].map(([m, l]) => btn(l, e => {
     rec.mood = m; save(); [...moods.children].forEach(b => b.ariaPressed = String(b === e.currentTarget));
@@ -757,7 +830,7 @@ function adult() {
     h('ol', {},
       h('li', {}, `Одно и то же место и время. Сейчас занятие — ${sessionLen(st)} зад. Лучше 2–3 коротких подхода в день, чем один длинный.`),
       h('li', {}, 'Перед экраном 2–5 минут игры с предметами: показать самому, сделать вместе, дать сделать ему.'),
-      h('li', {}, 'В игре он ведёт пальцем по экрану и летит к столбу света. На ноутбуке хватает клавиш ← и →: высоту дракон держит сам; пробел — огонь, Enter — ускорение. Можно подключить геймпад (Xbox, PlayStation, Nintendo Switch): стик — полёт и выбор кнопок, A — огонь и нажатие, B — ускорение и стереть цифру, X — следующий предмет, Y — послушать, Start или + — пауза. Отпустит — дракон долетит сам. На острове можно нажимать на предметы: дракон их соберёт, зажжёт или уберёт, а голос посчитает.'),
+      h('li', {}, 'В игре он ведёт пальцем по экрану и летит к столбу света. На ноутбуке хватает клавиш ← и →: высоту дракон держит сам; пробел — огонь, Enter — ускорение. Можно подключить геймпад (Xbox, PlayStation, Nintendo Switch): стик — полёт и выбор кнопок, A — огонь и нажатие, B — ускорение и стереть цифру, X — следующий предмет, Y — послушать, Start или + — пауза. Отпустит — дракон долетит сам. По пути появляются трое ворот с числами: верный ответ — нужные ворота. Нажатие ← или → (стик, касание) выбирает ворота, огонь или ↑ — средние. Не спешите и не подсказывайте: пока он не трогает управление, дракон летит медленно. Не выбрал — пролетит мимо, это не ошибка и не отказ.'),
       h('li', {}, 'После всех заданий открывается свободный полёт. Заранее скажите, когда он закончится.'),
       h('li', {}, 'Одна короткая фраза за раз. Потом молча подождите 5–10 секунд: ему нужно время на обработку.'),
       h('li', {}, 'Ошибка — не «неправильно», а «давай посмотрим». Приложение само покажет картинку, а потом ответ.'),
@@ -782,6 +855,7 @@ function adult() {
         [['1', 'читает задания сам'], ['0', 'только по кнопке 🔊']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === st.voice }, l)))),
       field('Вид игры:', h('select', { onchange: e => { st.flat = e.target.value === '1'; save(); } }, [['0', '3D-полёт на драконе'], ['1', 'простые картинки (для слабого устройства или когда нужен покой)']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.flat }, l)))),
       typeof Game === 'object' && h('div', {}, btn('Проверить геймпад', e => e.currentTarget.replaceWith(padCheck()))),
+      field('Задания в 3D-игре:', h('select', { onchange: e => { st.ask = e.target.value; save(); } }, [['gates', 'внутри полёта: выбрать ворота'], ['keys', 'на острове: пример и ввод ответа']].map(([v, l]) => h('option', { value: v, selected: v === (st.ask ?? 'gates') }, l)))),
       field('Звуки и музыка игры:', h('select', { onchange: e => { st.mute = e.target.value === '1'; save(); } }, [['0', 'включены'], ['1', 'выключены, остаётся только голос']].map(([v, l]) => h('option', { value: v, selected: (v === '1') === !!st.mute }, l)))),
       h('div', { className: 'row' }, btn('Проверить голос', e => {
         e.currentTarget.nextSibling.textContent = st.lang === 'pl' ? 'Если ничего не слышно, проверьте громкость.' : !canSpeak() ? 'Голоса этого языка на устройстве нет. Установите его в настройках синтеза речи.' : voice() ? `Голос: ${voice().name}` : 'Если ничего не слышно, проверьте громкость и настройки синтеза речи.';
@@ -790,7 +864,11 @@ function adult() {
       field('Что будет после занятия:', h('input', { value: st.reward, maxLength: 40, placeholder: 'например, 🧱 10 минут', onchange: e => { st.reward = e.target.value.trim(); save(); } })),
       field('Еда для питомца в простом виде, до 4 картинок через пробел:', h('input', { value: st.icons, maxLength: 40, onchange: e => { st.icons = e.target.value.trim(); save(); } })),
       field('Длина занятия:', h('select', { onchange: e => { st.len = Number(e.target.value); st.lenFrom = st.sessions.length; save(); adult(); } }, [3, 5, 8].map(n => h('option', { value: n, selected: n === sessionLen(st) }, n + ' зад.')))),
-      h('p', { className: 'soft' }, 'Результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.'),
+      h('h3', {}, 'Домашний сервер'),
+      field('Адрес:', h('input', { type: 'url', value: net.url, placeholder: 'https://сервер.имя-сети.ts.net', onchange: e => {
+        const v = e.target.value.trim().replace(/\/+$/, ''); if (v && !/^https:\/\/[^/]+$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(v)) return tellNet('Адрес должен начинаться с https:// и не содержать путь.');
+        net.url = v; localStorage.setItem('math-steps-server', v); mark(0, true); tellNet(v ? 'Проверяю…' : 'Сервер отключён.'); sync(); } })),
+      h('p', { id: 'net', role: 'status', className: 'soft' }, TEST ? 'В тестовом режиме на сервер ничего не отправляется.' : net.note || (net.url ? 'Ещё не проверялось.' : 'Не подключён: результаты хранятся только в этом браузере. Раз в неделю скачивайте копию.')),
       h('div', { className: 'row' }, btn('Скачать копию', () => {
         const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })), download: `${TEST ? 'TEST-' : ''}math-steps-${today()}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       })),
@@ -806,6 +884,5 @@ function adult() {
   app.className = 'adult'; app.lang = 'ru';
 }
 home();
+sync();
 </script>
-</body>
-</html>

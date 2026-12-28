@@ -2,8 +2,8 @@
 import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const src = readFileSync(new URL('./index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade, growth, event, plot, mission, segments, slug } =
-  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, fact, upgrade, growth, event, plot, mission, segments, slug }')();
+const { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, tale, gateOptions, mergeStates, fact, upgrade, growth, event, plot, mission, segments, slug } =
+  new Function(src + ';return { SKILLS, fresh, record, sessionLen, nextTask, current, validState, pickGame, gameStats, score, verdict, simulate, periods, WORDS, spoken, tale, gateOptions, mergeStates, fact, upgrade, growth, event, plot, mission, segments, slug }')();
 
 const range = { add10: [2, 10], bond5: [1, 4], bond9: [1, 8], bond10: [1, 9], sub10: [1, 9], storyp: [3, 10], storym: [1, 9], teen: [10, 19], add9: [11, 18], add20: [11, 17], sub20: [2, 9], tens: [10, 100], two1: [22, 99] };
 for (const s of SKILLS) for (let i = 0; i < 3000; i++) {
@@ -76,6 +76,9 @@ assert.equal(mission(WORDS.pl, growth(21), 1), 'Dinozaur idzie na wulkan. Pomó�
 assert.deepEqual(segments('Dobrze! Zrobiłeś to sam. 5 dodać 3, równa się 8.'), ['Dobrze!', 'Zrobiłeś to sam.', '5 dodać 3,', 'równa się 8.']);
 assert.equal(slug('równa się ile?'), 'rowna-sie-ile-q');
 const missing = new Set(), need = s => segments(s).forEach(x => existsSync(new URL(`./voice/${slug(x)}.mp3`, import.meta.url)) || missing.add(x));
-for (const s of SKILLS) for (let i = 0; i < 3000; i++) { const t = s.make(); need(spoken(t, WORDS.pl)); need(fact(t, WORDS.pl)); need(WORDS.pl.answer(t.ans)); }
+for (const s of SKILLS) for (let i = 0; i < 3000; i++) { const t = s.make(); need(spoken(t, WORDS.pl)); need(tale(t, WORDS.pl)); const o = gateOptions({ ...t, id: s.id }); assert(new Set(o).size === 3 && o.includes(t.ans) && o.every(n => n > 0 && n <= 100), s.id + o); need(fact(t, WORDS.pl)); need(WORDS.pl.answer(t.ans)); }
 assert.deepEqual([...missing], [], 'нет озвучки: node voice-list.mjs > list.json && uv run make-voice.py list.json');
+const m1 = { ...fresh(), at: 5, lang: 'ru', sessions: [S('hide'), S('shop')] }, m2 = { ...fresh(), at: 9, sessions: [S('hide'), S('move'), S('move')] }, mm = mergeStates(m1, m2);
+assert.deepEqual([mm.sessions.map(x => x.g).sort(), mm.lang], [['hide', 'move', 'move', 'shop'], 'pl'], 'занятия с двух устройств не теряются и не двоятся');
+assert.deepEqual(mergeStates(mm, m1).sessions.length, 4); assert(validState(mm));
 console.log('ok');

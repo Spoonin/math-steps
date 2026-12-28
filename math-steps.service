@@ -1,0 +1,11 @@
+[Unit]
+Description=Math steps: game and progress
+
+[Service]
+ExecStart=/usr/bin/node %h/repos/math-steps/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

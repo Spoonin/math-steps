@@ -110,7 +110,7 @@ const Game = (() => {
     pal.p.kind === 'dragon' ? pal.o.update(dt, { mode: 'fly', turn: hero.turn }) : pal.o.update(dt, { walk: .4 }); }
 
   // ---------- Полёт: кольца, шары, маяк ----------
-  let target = null, onArrive = null, beacon, rings = [], balloons = [], ringRun = 0, ballonG, ringG, ringM;
+  let target = null, onArrive = null, beacon, rings = [], balloons = [], ringRun = 0, ballonG, gateG, ringG, ringM;
   const MAX_R = 900;
   function setSkin(i) { if (dr && skin === i) return; const old = dr; skin = i; dr = K.dragon(SKINS[i], { rider: true }); scene.add(dr.root); if (old) { drop(old.root); burst(hero.pos, [SKINS[i].fire, SKINS[i].w, '#fff'], 70, 16, 2.4, .9, 0); Snd.purr(); } place(); }
   function place() { dr.root.position.copy(hero.pos); dr.root.rotation.set(-hero.pitch, hero.yaw, hero.roll, 'YXZ'); }
@@ -125,6 +125,7 @@ const Game = (() => {
 
   function fire() {
     if (frozen || mode !== 'fly') return; Snd.on();
+    if (gate?.list.length) gate.touched = true;
     const f = V(Math.sin(hero.yaw), hero.pitch, Math.cos(hero.yaw)); let best = null, bs = .55;
     for (const b of balloons) { if (b.hit) continue; tmp.copy(b.m.position).sub(hero.pos); const d = tmp.length(); if (d > 130) continue; const s = tmp.normalize().dot(f) - d * .0012; if (s > bs) { bs = s; best = b; } }
     if (best) { best.hit = true; shoot(best.m, () => { burst(best.m.position, [best.c, '#fff', '#ffd23d'], 60, 17, 2.2, 1.1); scene.remove(best.m); balloons = balloons.filter(x => x !== best); Snd.pop(); }); }
@@ -170,6 +171,37 @@ const Game = (() => {
     if (hit(9)) api.onPad?.('pause'); if (hit(3)) api.onPad?.('listen'); pad.was = press;
   }
 
+  // ---------- Ворота: ответ — это куда полететь. Торопить нельзя: пока он не тронул управление, дракон плывёт медленно. ----------
+  let gate = null;
+  const GATE = ['#4fd8ff', '#ffc93d', '#ff8ad0'];
+  function gateLabel(n, dots) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0c1f4bd9'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const pips = dots && n <= 10; g.font = `800 ${pips ? 118 : n > 99 ? 118 : 156}px Baloo, system-ui, sans-serif`; g.fillText(String(n), 128, pips ? 92 : 138);
+    if (pips) { g.fillStyle = '#ffd95a'; for (let i = 0; i < n; i++) { const row = Math.floor(i / 5), len = Math.min(5, n - row * 5); g.beginPath(); g.arc(128 + (i % 5 - (len - 1) / 2) * 32, 164 + row * 32, 12, 0, 7); g.fill(); } }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  function clearGate() { if (!gate) return; for (const x of gate.list) { scene.remove(x.g); x.g.traverse(o => { if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); } gate.list = []; }
+  function spawnGate() {
+    clearGate(); const o = gate, to = target ?? V(), dx = to.x - hero.pos.x, dz = to.z - hero.pos.z; o.yaw = Math.hypot(dx, dz) > 120 ? Math.atan2(dx, dz) : Math.atan2(-hero.pos.x, -hero.pos.z);
+    o.f = V(Math.sin(o.yaw), 0, Math.cos(o.yaw)); o.from = hero.pos.clone(); o.dist = 105; o.touched = false; o.idx = (o.options.length - 1) / 2; o.held = 0; o.rep = 0; const side = V(-o.f.z, 0, o.f.x); let y = Math.max(40, Math.min(hero.pos.y + 10, 80));
+    for (let d = 0; d <= 150; d += 10) for (const s of [-24, 0, 24]) y = Math.max(y, World.height(hero.pos.x + o.f.x * d + side.x * s, hero.pos.z + o.f.z * d + side.z * s) + 30);
+    o.list = o.options.map((n, i) => { const g = new T.Group(), c = GATE[i % 3]; g.position.copy(hero.pos).addScaledVector(o.f, o.dist).addScaledVector(side, (i - (o.options.length - 1) / 2) * 27).setY(y); g.rotation.y = o.yaw + Math.PI;
+      const ring = new T.Mesh(gateG, new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, roughness: .3 })), label = new T.Mesh(new T.CircleGeometry(9.4, 40), new T.MeshBasicMaterial({ map: gateLabel(n, o.dots), transparent: true, depthWrite: false, toneMapped: false, fog: false })); label.renderOrder = 5; g.add(ring, label); scene.add(g); return { g, n, ring }; });
+    clearLeg(); Snd.note(6);
+  }
+  function updGate(dt) {
+    const o = gate; if (o.wait > 0) { if ((o.wait -= dt) <= 0) spawnGate(); return null; } if (!o.list.length) return null;
+    const aim = o.list[Math.round(o.idx)]; o.list.forEach(x => { const on = o.touched && x === aim; x.ring.scale.setScalar(lerp(x.ring.scale.x, on ? 1.12 : 1, Math.min(1, dt * 6))); x.ring.material.emissiveIntensity = on ? 1.1 : .5; });
+    const along = tmp.copy(hero.pos).sub(o.from).dot(o.f);
+    if (along > o.dist - 2) {
+      const got = o.touched ? aim : null, side = got && Math.abs(tmp.copy(got.g.position).sub(hero.pos).dot(V(-o.f.z, 0, o.f.x)));
+      if (got && side < 13) { const right = got.n === o.answer, p = got.g.position.clone(); clearGate(); if (right) { gate = null; Snd.win(); burst(p, PARTY, 120, 22, 1.8, 1.4, 0); input.boost = 1.6; o.onPick(got.n, true); } else { Snd.pop(); burst(p, ['#dff6ff', '#fff'], 40, 12, 1.4, .8, 0); o.options = o.options.filter(n => n !== got.n); if (++o.miss > 1) o.options = [o.answer]; o.wait = 1.6; o.dots = true; o.onPick(got.n, false); } }
+      else { clearGate(); o.wait = 1.6; if (++o.passed >= 2) { gate = null; o.onSkip(); } }
+      return null;
+    }
+    return { aim, o, along, turn: 0 };
+  }
+
   function updFlight(dt) {
     const k = input.keys, axis = (neg, pos) => (pos ? 1 : 0) - (neg ? 1 : 0), kx = axis(k.ArrowLeft || k.a, k.ArrowRight || k.d), ky = axis(k.ArrowDown || k.s, k.ArrowUp || k.w);
     // Клавиша поворачивает мягко: короткое нажатие чуть правит курс, долгое — крутой поворот.
@@ -177,7 +209,18 @@ const Game = (() => {
     let ix = input.x || pad.x || input.kx, iy = input.y || pad.y || ky * .75;
     // Помощь отдельно по курсу и по высоте: достаточно «влево» и «вправо», остальное дракон держит сам.
     input.freeX = Math.abs(ix) > .08 ? 0 : input.freeX + dt; input.freeY = Math.abs(iy) > .08 ? 0 : input.freeY + dt; input.boost = Math.max(0, input.boost - dt);
-    if (target) {
+    const gt = gate && updGate(dt);
+    if (gt) { // одно нажатие — соседние ворота; ↑ или огонь — те, что прямо. Дальше дракон летит к выбранным сам.
+      const o = gt.o, dir = Math.abs(ix) > .25 ? Math.sign(ix) : 0; o.rep -= dt;
+      if (dir && (dir !== o.held || o.rep < 0)) { o.rep = .7; o.touched = true; o.idx = clamp(dir > 0 ? Math.floor(o.idx) + 1 : Math.ceil(o.idx) - 1, 0, o.list.length - 1); gt.aim = o.list[o.idx]; Snd.note(o.idx * 2); } o.held = dir;
+      if (iy > .5 && !o.touched) o.touched = true; ix = 0;
+    }
+    if (gt) { // не тронул управление — плывём медленно и под воротами: это «не сейчас», а не ошибка
+      const { aim, o } = gt, mid = tmp.copy(o.from).addScaledVector(o.f, o.dist), g = o.touched ? aim.g.position : mid, e0 = Math.atan2(g.x - hero.pos.x, g.z - hero.pos.z) - hero.yaw, e = Math.atan2(Math.sin(e0), Math.cos(e0));
+      ix = clamp(-e * 2.2, -.8, .8); iy = clamp((aim.g.position.y + (o.touched ? 0 : -17) - hero.pos.y) * .06, -.6, .6);
+      gt.turn = Math.abs(e);
+      const off = Math.atan2(Math.sin(hero.yaw - o.yaw), Math.cos(hero.yaw - o.yaw)); if (off > 1) ix = Math.max(ix, .5); if (off < -1) ix = Math.min(ix, -.5); // мимо ворот не улететь
+    } else if (target) {
       let aim = target, up = 24, near = 150; // ближайшее кольцо впереди, иначе маяк
       for (const r of rings) { if (r.got) continue; tmp.copy(r.m.position).sub(hero.pos); const d = tmp.length(), ahead = (tmp.x * Math.sin(hero.yaw) + tmp.z * Math.cos(hero.yaw)) / d; if (d < near && ahead > .75 && r.m.position.distanceTo(target) < hero.pos.distanceTo(target)) { near = d; aim = r.m.position; up = 0; } }
       const e0 = Math.atan2(aim.x - hero.pos.x, aim.z - hero.pos.z) - hero.yaw, e = Math.atan2(Math.sin(e0), Math.cos(e0));
@@ -188,13 +231,13 @@ const Game = (() => {
     const boost = input.boost > 0; hero.turn += (ix - hero.turn) * Math.min(1, dt * 3.6); hero.yaw -= hero.turn * 1.15 * dt;
     let wp = iy * .62; const f = V(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)); let ground = 0; for (const a of [0, 14, 30]) ground = Math.max(ground, World.height(hero.pos.x + f.x * a, hero.pos.z + f.z * a) + 8 - a * .12); ground = Math.max(ground, 5);
     if (hero.pos.y < ground + 9) wp = Math.max(wp, (ground + 9 - hero.pos.y) * .07); if (hero.pos.y > 150) wp = Math.min(wp, -.2);
-    hero.pitch += (clamp(wp, -.62, .95) - hero.pitch) * Math.min(1, dt * 3); hero.roll += (hero.turn * .75 - hero.roll) * Math.min(1, dt * 4); hero.speed += ((boost ? 52 : 29) - hero.pitch * 7 - hero.speed) * Math.min(1, dt * 1.7);
+    hero.pitch += (clamp(wp, -.62, .95) - hero.pitch) * Math.min(1, dt * 3); hero.roll += (hero.turn * .75 - hero.roll) * Math.min(1, dt * 4); hero.speed += ((gt ? (gt.o.touched ? (gt.turn > .3 ? 10 : 23) : gt.along > 30 ? 3 : 9) : boost ? 52 : 29) - hero.pitch * 7 - hero.speed) * Math.min(1, dt * 1.7);
     const cp = Math.cos(hero.pitch); hero.pos.x += f.x * cp * hero.speed * dt; hero.pos.z += f.z * cp * hero.speed * dt; hero.pos.y = Math.max(hero.pos.y + Math.sin(hero.pitch) * hero.speed * dt, World.height(hero.pos.x, hero.pos.z) + 4.5, 4);
     dr.update(dt, { mode: boost || hero.pitch > .12 || Math.sin(time.value * .55) > .1 ? 'fly' : 'glide', turn: hero.turn });
     if (boost) for (const s of [1, -1]) spark(tmp.set(-Math.cos(hero.yaw) * s * 6.6, .6, Math.sin(hero.yaw) * s * 6.6).add(hero.pos), 0, 0, 0, SKINS[skin].fire, 1.6, .7, 0);
     if (hero.pos.y < 9 && World.height(hero.pos.x, hero.pos.z) < -2) for (let i = 0; i < 3; i++) spark(tmp.set(hero.pos.x + R(-3, 3), .4, hero.pos.z + R(-3, 3)), R(-3, 3), R(3, 8), R(-3, 3), '#dff6ff', 1.2, .8, -5);
     for (const r of rings) { r.m.rotation.z += dt * .8; if (!r.got && r.m.position.distanceTo(hero.pos) < 8.5) { r.got = true; input.boost = 1.5; Snd.note(ringRun++ % 8); burst(r.m.position, ['#ffd23d', '#fff'], 50, 18, 1.8, .9, 0); const m = r.m; tween(.5, q => m.scale.setScalar((1 + q) * (1 - q * q)), () => scene.remove(m)); } }
-    if (target) { const d = Math.hypot(target.x - hero.pos.x, target.z - hero.pos.z); if (d < 46) { const cb = onArrive; onArrive = null; target = null; clearLeg(); beacon.visible = false; cb?.(); } }
+    if (target && !gate) { const d = Math.hypot(target.x - hero.pos.x, target.z - hero.pos.z); if (d < 46) { const cb = onArrive; onArrive = null; target = null; clearLeg(); beacon.visible = false; cb?.(); } }
   }
 
   // ---------- Задание ----------
@@ -267,7 +310,8 @@ const Game = (() => {
     shoot(me.dome.children[0], () => { if (job !== me) return; Snd.boom(); Snd.win(); shake = calm ? 0 : .22; const p = me.dome.getWorldPosition(V()); burst(p, ['#b58cff', '#e6d6ff', '#7ef0ff'], 120, 22, 1.8, 1.4, -5); me.dome.visible = false; me.free = true; const w = me.s.bloom ? me.s.bloom.value : null; if (w && w.z < 0) { w.z = 1; }
       for (let i = 0; i < 3; i++) tween(.5 + i * .55, () => {}, () => firework(me.s.p.clone().add(V(R(-22, 22), R(20, 32), 0)).addScaledVector(me.s.f, -28))); cb?.(); }, 2.4);
   }
-  function endTask() { if (!job) return; const g = job.g; job = null; scene.remove(g); g.traverse(x => { if (x.geometry && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); }); }
+  const endGate = () => { clearGate(); gate = null; };
+  function endTask() { endGate(); if (!job) return; const g = job.g; job = null; scene.remove(g); g.traverse(x => { if (x.geometry && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); }); }
   function updTask(dt) {
     dr.update(dt, { mode: 'hover', lookY: job ? .25 + Math.sin(time.value * .6) * .15 : 0, lookX: job?.nod ?? .12, excited: job?.free ? .5 : 0 }); hero.pos.y += Math.sin(time.value * 2.1) * dt * .7; if (!job) return; job.nod = lerp(job.nod ?? .12, .12, Math.min(1, dt * 4));
     job.pr.baby ? job.pr.update(dt, { mode: job.free ? 'hover' : 'sit', excited: job.free ? .8 : 0 }) : job.pr.update(dt, { excited: job.free ? .8 : 0 }); if (job.free && job.pr.baby) job.pr.root.position.y = lerp(job.pr.root.position.y, 4 + Math.sin(time.value * 3) * .7, dt * 3);
@@ -292,7 +336,7 @@ const Game = (() => {
     let want = V(), at = V(), fov = 58, k = 3; const f = V(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)), ar = innerWidth / innerHeight; for (const q in ins) ins[q] = lerp(ins[q], inset[q], Math.min(1, dt * 4));
     const fw = 1 - (ins.l + ins.r) / innerWidth, fh = Math.max(.25, 1 - (ins.t + ins.b) / innerHeight);
     if (mode === 'title') { const a = hero.yaw + .75 + Math.sin(time.value * .16) * .5, d = Math.max(15, 17 / Math.min(1, ar * fw * 1.05), 9.5 / fh); want.set(Math.sin(a) * d, 2 + Math.sin(time.value * .22) * 2.5, Math.cos(a) * d).add(hero.pos); at.copy(hero.pos).add(V(0, .6, 0)); fov = 46; k = titleT < 2 ? 2.4 : 14; titleT += dt; }
-    else if (mode === 'fly') { const d = 15 + hero.speed * .07 + (ar < 1 ? 5 : 0); want.copy(hero.pos).addScaledVector(f, -d).add(V(0, 5.2 - hero.pitch * 6, 0)); at.copy(hero.pos).addScaledVector(f, 14).add(V(0, 1 + hero.pitch * 9, 0)); fov = calm ? 60 : 56 + hero.speed * .26; k = 4.6; }
+    else if (mode === 'fly') { const d = 15 + hero.speed * .07 + (ar < 1 ? 5 : 0); want.copy(hero.pos).addScaledVector(f, -d).add(V(0, 5.2 - hero.pitch * 6, 0)); if (gate?.list.length) want.addScaledVector(f, ar < 1 ? -40 : -5); at.copy(hero.pos).addScaledVector(f, 14).add(V(0, 1 + hero.pitch * 9 + (gate?.list.length ? 6 : 0), 0)); fov = calm ? 60 : 56 + hero.speed * .26; k = 4.6; }
     else { const s = job?.s ?? World.ISLES[curIsland], wide = mode === 'show' ? 9 : ar < 1 ? 14 : 17.5, tall = mode === 'show' ? 9 : 15.5; fov = 42; const tn = Math.tan(fov * Math.PI / 360) * 2, d = Math.max(wide / (tn * ar * fw), tall / (tn * fh)) + 2, el = mode === 'show' ? .3 : .52; want.copy(s.p).addScaledVector(s.f, d * Math.cos(el)).add(V(0, d * Math.sin(el) + 1, 0)).addScaledVector(s.rt, Math.sin(time.value * .3) * .8); at.copy(s.p).add(V(0, mode === 'show' ? 2.6 : ar < 1 ? 4.2 : 3.6, 0)).addScaledVector(s.f, mode === 'show' ? 0 : -2.4); k = 2.6; }
     const e = 1 - Math.exp(-dt * k); camPos.lerp(want, e); camAt.lerp(at, 1 - Math.exp(-dt * k * 1.5)); camPos.y = Math.max(camPos.y, World.height(camPos.x, camPos.z) + 2.5, 2); cam.position.copy(camPos); if (shake > 0) { shake -= dt; cam.position.add(tmp.randomDirection().multiplyScalar(shake * .5)); }
     cam.up.set(0, 1, 0); cam.lookAt(camAt); if (mode === 'fly' && !calm) cam.rotateZ(-hero.turn * .1); cam.fov = lerp(cam.fov, fov, Math.min(1, dt * 3)); cam.aspect = ar; cam.setViewOffset(innerWidth, innerHeight, (ins.r - ins.l) / 2, (ins.b - ins.t) / 2, innerWidth, innerHeight); cam.updateProjectionMatrix();
@@ -329,12 +373,12 @@ const Game = (() => {
     try { ren = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { return false; }
     el = canvas; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.08; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap;
     scene = new T.Scene(); cam = new T.PerspectiveCamera(50, 1, .5, 2600); world = World.create(scene, ren); initParts(); ballG = new T.IcosahedronGeometry(1, 2);
-    ringG = new T.TorusGeometry(6.4, .42, 10, 44); ringM = new T.MeshStandardMaterial({ color: '#ffc93d', emissive: '#ffa51f', emissiveIntensity: .85, roughness: .3 });
+    gateG = new T.TorusGeometry(10.4, .8, 12, 48); ringG = new T.TorusGeometry(6.4, .42, 10, 44); ringM = new T.MeshStandardMaterial({ color: '#ffc93d', emissive: '#ffa51f', emissiveIntensity: .85, roughness: .3 });
     ballonG = PARTY.map(c => { const g = [put(paint(new T.SphereGeometry(2, 20, 16), v => C(c).multiplyScalar(Math.sin(Math.atan2(v.x, v.z) * 6) > 0 ? 1 : .72)), 0, 0, 0, 0, 0, 0, [1, 1.15, 1]), put(paint(new T.CylinderGeometry(.5, .36, .6, 8), '#8a5a30'), 0, -3.7, 0)]; for (const a of [0, 1.57, 3.14, 4.71]) g.push(put(paint(new T.CylinderGeometry(.03, .03, 1.6, 4), '#6b4a34'), Math.sin(a) * .5, -2.7, Math.cos(a) * .5)); return merge(g); });
     beacon = new T.Group(); beacon.add(new T.Mesh(new T.CylinderGeometry(5, 9, 190, 28, 1, true).translate(0, 95, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uTime: { value: 0 } }, vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);v=-normalize(q.xyz);gl_Position=projectionMatrix*q;}', fragmentShader: 'varying vec2 u;varying vec3 n,v;uniform float uTime;void main(){float e=pow(abs(dot(n,v)),1.5);float s=.75+.25*sin(u.y*40.-uTime*4.);gl_FragColor=vec4(vec3(1.,.78,.3)*1.5,e*s*pow(1.-u.y,1.4)*.75);}' }))); beacon.visible = false; scene.add(beacon);
     comp = new T.EffectComposer(ren, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })); comp.addPass(new T.RenderPass(scene, cam)); bloomP = new T.UnrealBloomPass(new T.Vector2(256, 256), .35, .5, 1); comp.addPass(bloomP); comp.addPass(new T.OutputPass());
     ok = true; if (matchMedia('(pointer: coarse)').matches) quality = 1; resize(); addEventListener('resize', resize);
-    el.addEventListener('pointerdown', e => { Snd.on(); if (mode === 'task') return tap(e.clientX, e.clientY); if (mode !== 'fly' || input.drag) return; input.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); api.onStick?.(e.clientX, e.clientY, 0, 0); });
+    el.addEventListener('pointerdown', e => { Snd.on(); if (mode === 'task') return tap(e.clientX, e.clientY); if (mode !== 'fly' || input.drag) return; input.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); if (gate?.list.length) { let bd = 90; for (const x of gate.list) { tmp.copy(x.g.position).project(cam); const d = Math.hypot((tmp.x + 1) / 2 * innerWidth - e.clientX, (1 - tmp.y) / 2 * innerHeight - e.clientY); if (d < bd) { bd = d; gate.idx = gate.list.indexOf(x); gate.touched = true; } } } api.onStick?.(e.clientX, e.clientY, 0, 0); });
     el.addEventListener('pointermove', e => { const d = input.drag; if (!d || d.id !== e.pointerId) return; const m = 62; let x = (e.clientX - d.x) / m, y = (d.y - e.clientY) / m; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; api.onStick?.(d.x, d.y, x, y); });
     const up = e => { if (input.drag?.id !== e.pointerId) return; input.drag = null; input.x = input.y = 0; api.onStick?.(null); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.on(), { capture: true });
@@ -354,7 +398,10 @@ const Game = (() => {
     fly(island, cb) { endTask(); endShow(); mode = 'fly'; frozen = false; input.freeX = input.freeY = input.kx = 0; ringRun = 0; if (island == null) { target = null; onArrive = null; beacon.visible = false; freeStuff(); } else { curIsland = island; target = World.ISLES[island].p; onArrive = cb; beacon.position.copy(target); beacon.visible = true; buildLeg(target); } Snd.roar(); },
     task(t, o) { curIsland = o.island; endShow(); task(t, o); },
     // Куда показывать стрелку: угол к маяку на экране, null — маяк и так виден.
-    arrow() { if (mode !== 'fly' || !target) return null; const e = Math.atan2(target.x - hero.pos.x, target.z - hero.pos.z) - hero.yaw, a = Math.atan2(Math.sin(e), Math.cos(e)); return Math.abs(a) < .45 ? null : clamp(-a, -1.57, 1.57); },
+    // options — числа на воротах; onPick(n, верно), onSkip — дважды пролетел мимо.
+    gates(o) { endGate(); gate = { miss: 0, passed: 0, wait: 3, list: [], idx: 0, ...o }; },
+    get gate() { return gate; }, after: (s, f) => tween(s, () => {}, f),
+    arrow() { if (gate || mode !== 'fly' || !target) return null; const e = Math.atan2(target.x - hero.pos.x, target.z - hero.pos.z) - hero.yaw, a = Math.atan2(Math.sin(e), Math.cos(e)); return Math.abs(a) < .45 ? null : clamp(-a, -1.57, 1.57); },
     cam: () => cam, stats: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, progs: ren.info.programs.length }),
   };
   return api;
