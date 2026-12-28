@@ -86,8 +86,11 @@ main.child{padding-top:8px}
 .d3 .keys button{font:800 34px/1 Baloo,system-ui;min-height:54px;padding:6px 0 2px}.d3 .keys .ok{font-size:28px}
 .tally{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:120px;color:#ffe37a;text-shadow:0 6px 0 #a85f00,0 0 40px #ff9d2e;animation:tally .9s ease-out forwards}
 @keyframes tally{0%{opacity:0;scale:.4}20%{opacity:1;scale:1.1}60%{opacity:1;scale:1}100%{opacity:0;scale:1;translate:0 -50px}}
-.pads{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:16px;align-items:flex-end}
-.pads button{width:92px;height:92px;border-radius:50%;padding:0;font-size:15px;line-height:1.1}.pads button svg{display:block;margin:0 auto 2px;width:38px;height:38px}.pads .fire{width:112px;height:112px;color:#fff;background:linear-gradient(#ff9a4a,#e8432c);box-shadow:0 6px 0 #96230f,0 12px 24px #0a1c4066}
+.pads{position:absolute;display:grid;grid-template-columns:auto auto;justify-items:center;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));gap:12px 16px;align-items:end}
+.pads button{-webkit-touch-callout:none;width:92px;height:92px;border-radius:50%;padding:0;font-size:15px;line-height:1.1}.pads button svg{display:block;margin:0 auto 2px;width:38px;height:38px}.pads .fire{width:112px;height:112px;color:#fff;background:linear-gradient(#ff9a4a,#e8432c);box-shadow:0 6px 0 #96230f,0 12px 24px #0a1c4066}
+.stars{display:flex;align-items:center;gap:6px;padding:4px 14px;border-radius:99px;background:#0b1f4a99;font-size:26px;line-height:1.2;align-self:center}.stars svg{width:26px;height:26px;fill:#ffcf3d}.stars.up{animation:up .3s}@keyframes up{50%{scale:1.18}}
+.news{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(34px,7vw,64px);text-shadow:0 4px 0 #17346e,0 0 30px #0a1c40;animation:tally 3s ease-out forwards}
+.picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:100%}.fires button{display:grid;place-items:center}.fires button svg{width:26px;height:26px;fill:#fff}
 .stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:#ffffff22;box-shadow:inset 0 0 0 4px #ffffff70}.stick b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffffd9}
 .stick.ghost{left:calc(92px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));margin:0 0 0 -66px;opacity:.55}
 .keyhint{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:24px;display:grid;grid-template-columns:repeat(3,58px);gap:8px}.keyhint i{height:58px;border-radius:14px;display:grid;place-items:center;background:#ffffffd9;box-shadow:0 5px 0 #8ea6d6}.keyhint i svg{width:30px;fill:#1d2b4a}.keyhint .up{grid-column:2}.keyhint .lf{grid-column:1}.keyhint .up,.keyhint .dn{opacity:.45}.keyhint i.on{opacity:1;background:#ffd23d;transform:translateY(4px);box-shadow:0 1px 0 #c97a10}
@@ -98,7 +101,7 @@ main.child{padding-top:8px}
 .sheet{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:#0b1f4a99;pointer-events:auto;padding:20px}
 .d3 details.card{max-width:min(520px,94vw);max-height:44vh;overflow:auto;padding:4px 14px}.d3 summary{cursor:pointer;padding:6px 0}.d3 .card .row{gap:8px}
 @media(max-height:560px) and (orientation:landscape){.d3 h1{font-size:40px}.foot{gap:8px;padding-bottom:12px}.d3 button.main{font-size:26px;padding:8px 32px}.pads button{width:74px;height:74px}.pads .fire{width:90px;height:90px}.d3 .keys button{min-height:46px;font-size:28px}}
-@media(orientation:landscape){.dock{left:auto;width:min(340px,40vw);top:0;display:grid;align-content:center;padding:70px 14px 14px}.dock .keys{grid-template-columns:repeat(3,1fr);width:100%}.dock .keys .zero{grid-column:auto}.d3 .keys .ok{grid-column:span 3}.solve .mid{right:min(340px,40vw)}.solve .tally{left:calc(50% - min(170px,20vw))}.foot .skins{order:-1}}
+@media(orientation:landscape){.dock{left:auto;width:min(340px,40vw);top:0;display:grid;align-content:center;padding:70px 14px 14px}.dock .keys{grid-template-columns:repeat(3,1fr);width:100%}.dock .keys .zero{grid-column:auto}.d3 .keys .ok{grid-column:span 3}.solve .mid{right:min(340px,40vw)}.solve .tally{left:calc(50% - min(170px,20vw))}.foot .picks{order:-1}}
 @media(prefers-reduced-motion:reduce){.tally{animation-duration:.9s;translate:none}}
 </style>
 </head>
@@ -281,7 +284,7 @@ const WORDS = {
     who: { dragon: 'Smok', dino: 'Dinozaur' }, go: { dragon: 'leci', dino: 'idzie' }, places: ['na wyspę', 'na wulkan', 'w góry', 'do lasu'], helpHim: 'Pomóż mu!',
     egg: 'W jajku ktoś śpi. Pomóż mu wyjść!', acts: { '+': 'zbiera jedzenie', '-': 'zjada trochę', '?': 'chce więcej' }, mine: 'Moje zwierzaki',
     pickDragon: 'Wybierz smoka. Potem naciśnij start.', fly: 'Leć do światła!', locked: { dragon: 'Mały smok jest zamknięty.', dino: 'Mały dinozaur jest zamknięty.' }, touch: 'Dotykaj i licz.', saved: 'Udało się! Zwierzaki są wolne!', roam: 'Możesz teraz polatać.', free: 'Lataj', fire: 'Ogień', fast: 'Szybciej', sound: 'Dźwięki', home: 'Dom',
-    has: (a, w) => `Smok ma ${a}. Chce ${w}.`, more: (a, b) => `Było ${a}. Dodano ${b}.`, less: (a, b) => `Było ${a}. Odjęto ${b}.`, gate: 'Leć przez bramę!', again: 'Leć jeszcze raz.', yes: 'Dobrze!',
+    has: (a, w) => `Smok ma ${a}. Chce ${w}.`, more: (a, b) => `Było ${a}. Dodano ${b}.`, less: (a, b) => `Było ${a}. Odjęto ${b}.`, gate: 'Leć przez bramę!', aim: 'Traf ogniem w liczbę!', trick: 'Salto', newFire: 'Nowy ogień!', stars: 'Gwiazdki', again: 'Leć jeszcze raz.', yes: 'Dobrze!',
     does: { crystal: 'Smok zbiera kryształy.', egg: 'Smok zbiera jajka.', fish: 'Smok zjada ryby.', crate: 'Smok rozbija skrzynie.', torch: 'Smok zapala pochodnie.' },
     events: { hatch: x => `${x} się wykluł!`, grew: x => `${x} jest większy!`, adult: x => `${x} jest już duży! Jest nowe jajko.` },
     q: (a, op, b) => `${a} ${op} ${b}, równa się ile?`, miss: (a, w) => `${a} dodać ile, równa się ${w}.`, fact: (a, op, b, c) => `${a} ${op} ${b}, równa się ${c}.`, ops: ['dodać', 'odjąć'] },
@@ -293,7 +296,7 @@ const WORDS = {
     who: { dragon: 'Дракон', dino: 'Динозавр' }, go: { dragon: 'летит', dino: 'идёт' }, places: ['на остров', 'к вулкану', 'в горы', 'в лес'], helpHim: 'Помоги ему!',
     egg: 'В яйце кто-то спит. Помоги ему выйти!', acts: { '+': 'собирает еду', '-': 'съедает немного', '?': 'хочет ещё' }, mine: 'Мои питомцы',
     pickDragon: 'Выбери дракона. Потом нажми начать.', fly: 'Лети к свету!', locked: { dragon: 'Маленький дракон заперт.', dino: 'Маленький динозавр заперт.' }, touch: 'Нажимай и считай.', saved: 'Получилось! Малыши свободны!', roam: 'Теперь можно полетать.', free: 'Летать', fire: 'Огонь', fast: 'Быстрее', sound: 'Звуки', home: 'Домой',
-    has: (a, w) => `У дракона ${a}. Хочет ${w}.`, more: (a, b) => `Было ${a}. Дали ещё ${b}.`, less: (a, b) => `Было ${a}. Забрали ${b}.`, gate: 'Лети через ворота!', again: 'Лети ещё раз.', yes: 'Хорошо!',
+    has: (a, w) => `У дракона ${a}. Хочет ${w}.`, more: (a, b) => `Было ${a}. Дали ещё ${b}.`, less: (a, b) => `Было ${a}. Забрали ${b}.`, gate: 'Лети через ворота!', aim: 'Попади огнём в число!', trick: 'Сальто', newFire: 'Новый огонь!', stars: 'Звёзды', again: 'Лети ещё раз.', yes: 'Хорошо!',
     does: { crystal: 'Дракон собирает кристаллы.', egg: 'Дракон собирает яйца.', fish: 'Дракон ест рыбу.', crate: 'Дракон разбивает ящики.', torch: 'Дракон зажигает факелы.' },
     events: { hatch: x => `${x} вылупился!`, grew: x => `${x} вырос!`, adult: x => `${x} уже большой! Есть новое яйцо.` },
     q: (a, op, b) => `${a} ${op} ${b}. Сколько будет?`, miss: (a, w) => `${a} плюс сколько равно ${w}?`, fact: (a, op, b, c) => `${a} ${op} ${b} равно ${c}.`, ops: ['плюс', 'минус'] },
@@ -329,7 +332,7 @@ const upgrade = x => x && typeof x === 'object' ? { lang: 'pl', voice: true, ...
 function mergeStates(a, b) {
   const [old, now] = (a.at ?? 0) < (b.at ?? 0) ? [a, b] : [b, a], uniq = (x, y) => { const seen = new Map(); for (const list of [x, y]) { const count = {}; for (const i of list) { const k = JSON.stringify(i), n = count[k] = (count[k] ?? 0) + 1; seen.set(k + n, i); } } return [...seen.values()].sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0); };
   const ids = new Set(now.games.map(g => g.id));
-  return { ...now, sessions: uniq(old.sessions, now.sessions), log: uniq(old.log, now.log).slice(-500), games: [...now.games, ...old.games.filter(g => !ids.has(g.id))] };
+  return { ...now, stars: Math.max(old.stars ?? 0, now.stars ?? 0), sessions: uniq(old.sessions, now.sessions), log: uniq(old.log, now.log).slice(-500), games: [...now.games, ...old.games.filter(g => !ids.has(g.id))] };
 }
 
 function validState(x) {
@@ -345,9 +348,9 @@ function validState(x) {
 </script>
 
 <script src="lib/three.min.js"></script>
-<script src="creatures.js?3"></script>
+<script src="creatures.js?4"></script>
 <script src="world.js?3"></script>
-<script src="game.js?4"></script>
+<script src="game.js?5"></script>
 <script>
 const TEST = new URLSearchParams(location.search).has('test');
 const KEY = TEST ? 'math-steps-test' : 'math-steps', app = document.getElementById('app');
@@ -401,9 +404,19 @@ function show(...kids) { document.body.classList.remove('d3'); if (D3) Game.run(
 // Игра в 3D. Нет WebGL или взрослый её выключил — остаются простые экраны.
 let D3 = false, booted = false;
 function boot() {
-  if (!booted && !st.flat) { booted = true; try { D3 = typeof Game === 'object' && Game.init(document.getElementById('world')); } catch (e) { console.error(e); } if (D3) Game.onPad = command, Game.onPadSeen = on => document.body.classList.toggle('pad', on), Game.onLost = () => { D3 = false; ses ? (hush(), home()) : home(); }; }
+  if (!booted && !st.flat) { booted = true; try { D3 = typeof Game === 'object' && Game.init(document.getElementById('world')); } catch (e) { console.error(e); } if (D3) Game.onPad = command, Game.onStar = gainStars, Game.onPadSeen = on => document.body.classList.toggle('pad', on), Game.onLost = () => { D3 = false; ses ? (hush(), home()) : home(); }; }
   return D3 && !st.flat;
 }
+// Звёзды только прибавляются. Они открывают новый огонь.
+let starSave = 0;
+function gainStars(n) {
+  const was = st.stars ?? 0; st.stars = was + n; const chip = app.querySelector('.stars');
+  if (chip) { chip.lastChild.textContent = st.stars; chip.classList.remove('up'); void chip.offsetWidth; chip.classList.add('up'); }
+  if (!starSave) starSave = setTimeout(() => { starSave = 0; save(); }, 4000);
+  const f = Game.FIRES.find(f => was < f.need && st.stars >= f.need); if (!f) return;
+  st.fire = Game.FIRES.indexOf(f); Game.style(st.fire); save(); const b = h('div', { className: 'news', role: 'status' }, W().newFire); app.append(b); setTimeout(() => b.remove(), 3000); Game.Snd.win(); if (!Game.gate?.list.length && player.paused) auto(W().newFire); // пример не перебиваем
+}
+const starChip = () => h('div', { className: 'stars', ariaLabel: W().stars }, svg('star'), h('span', {}, st.stars ?? 0));
 function show3(cls, ...kids) {
   onKey = null; hush(); document.body.classList.add('d3'); app.className = cls; app.lang = st.lang; app.replaceChildren(...kids.flat().filter(Boolean)); document.getElementById('test').hidden = !TEST;
   scrollTo(0, 0); Game.run(true); Game.Snd.mute(!!st.mute); Game.onFrame = Game.onStick = Game.onKeys = null; app.querySelector('button.main')?.focus({ preventScroll: true }); fit();
@@ -434,7 +447,7 @@ addEventListener('keydown', e => {
   const c = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': e.target.closest?.('button') ? '' : 'act' }[e.key];
   if (c) { e.preventDefault(); if (c !== 'act' || !e.repeat) command(c); }
 });
-const SVG = { fire: 'M13 2c1 4-1 5-3 8-1-1-1-2-1-3-3 3-5 6-5 9a8 8 0 0 0 16 0c0-5-4-7-7-14zm-1 18a3.500 3.500 0 0 1-3.500-3.500c0-2 2-3 3-5 2 2 4 3 4 5A3.500 3.500 0 0 1 12 20z', fast: 'M4 4l8 8-8 8V4zm9 0l8 8-8 8V4z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', say: 'M3 9v6h4l6 5V4L7 9H3zm13-1a5 5 0 0 1 0 8zm0-5a10 10 0 0 1 0 18v-2.200a8 8 0 0 0 0-13.600z', home: 'M12 3L2 12h3v9h5v-6h4v6h5v-9h3z', note: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3z', off: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3zM3 2L2 3l18 19 1-1z', arrow: 'M12 2l9 11h-5v9H8v-9H3z', lock: 'M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2 0h6V7a3 3 0 0 0-6 0z' };
+const SVG = { fire: 'M13 2c1 4-1 5-3 8-1-1-1-2-1-3-3 3-5 6-5 9a8 8 0 0 0 16 0c0-5-4-7-7-14zm-1 18a3.500 3.500 0 0 1-3.500-3.500c0-2 2-3 3-5 2 2 4 3 4 5A3.500 3.500 0 0 1 12 20z', fast: 'M4 4l8 8-8 8V4zm9 0l8 8-8 8V4z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', say: 'M3 9v6h4l6 5V4L7 9H3zm13-1a5 5 0 0 1 0 8zm0-5a10 10 0 0 1 0 18v-2.200a8 8 0 0 0 0-13.600z', home: 'M12 3L2 12h3v9h5v-6h4v6h5v-9h3z', note: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3z', off: 'M9 3v11.500A3.500 3.500 0 1 0 11 18V8h7V3zM3 2L2 3l18 19 1-1z', arrow: 'M12 2l9 11h-5v9H8v-9H3z', star: 'M12 2l3 7 7 .600-5.400 4.700L18.400 22 12 18l-6.400 4 1.800-7.700L2 9.600 9 9z', trick: 'M12 4a8 8 0 1 0 8 8h-3a5 5 0 1 1-5-5v4l6-5.500L12 0z', lock: 'M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2 0h6V7a3 3 0 0 0-6 0z' };
 const svg = (k, cls = '') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}"><path d="${SVG[k]}"/></svg>`; return t.content.firstChild; };
 const ibtn = (k, label, fn, props = {}) => btn(svg(k), fn, { ariaLabel: label, title: label, ...props });
 const pips = (i, n) => h('div', { className: 'pips', role: 'img', ariaLabel: `${i} / ${n}` }, Array.from({ length: n }, (_, k) => h('i', { className: k < i ? 'on' : '' })));
@@ -544,16 +557,19 @@ function adultCard(g, cur) {
       btn('Просто полетать, без заданий', roam), btn('Отказался начинать', refuse)));
 }
 const refuse = () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, W().later); };
+const fireOf = () => Game.FIRES[st.fire]?.need <= (st.stars ?? 0) ? st.fire : 0;
+const FIRE_LOOK = ['', '#7fdcff,#2a6cff', '#ffe95a,#8a5cff', '#ffe14f,#ff5fa8 45%,#4fa8ff', '#ff8ae0,#5a3cff'];
 function home3() {
   const w = W(), n = sessionLen(st), got = eaten(), pet = growth(got), skins = Game.SKINS, mine = skins[st.skin]?.need <= got ? st.skin : 0;
-  Game.skin(mine); Game.progress(got); Game.title(isle(got + 11)); Game.pal(palOf(pet));
+  Game.skin(mine); Game.style(fireOf()); Game.progress(got); Game.title(isle(got + 11)); Game.pal(palOf(pet));
   const face = h('div', { className: 'grow' }); face.innerHTML = petSvg(pet); face.append(pips(({ 0: 3, 1: 6, 2: 9 })[pet.stage] - pet.left, ({ 0: 3, 1: 6, 2: 9 })[pet.stage]));
   face.querySelectorAll('.pips i').forEach(i => { i.style.width = i.style.height = '14px'; });
   show3('title', h('div', { className: 'top' }, h('div', { className: 'row' }, say3(w.pickDragon), soundBtn()), btn('Взрослым', adult, { lang: 'ru', style: 'font:600 15px system-ui;min-height:40px' })),
     h('div', { className: 'mid', style: 'top:max(76px,11vh)' }, h('h1', {}, w.title)),
     h('div', { className: 'foot' }, h('div', { className: 'row center' }, face, st.reward && h('div', { className: 'grow', style: 'padding:10px 16px' }, `${w.then}: ${st.reward}`)),
-      h('div', { className: 'skins', role: 'group', ariaLabel: w.pick }, skins.map((s, i) => btn(s.need > got ? svg('lock') : '', () => { st.skin = i; save(); Game.skin(i); app.querySelectorAll('.skins button').forEach((b, k) => b.ariaPressed = String(k === i)); },
+      h('div', { className: 'picks' }, h('div', { className: 'skins', role: 'group', ariaLabel: w.pick }, skins.map((s, i) => btn(s.need > got ? svg('lock') : '', () => { st.skin = i; save(); Game.skin(i); app.querySelectorAll('.skins:not(.fires) button').forEach((b, k) => b.ariaPressed = String(k === i)); },
         { disabled: s.need > got, ariaLabel: s.need > got ? String(s.need) : `${w.who.dragon} ${i + 1}`, ariaPressed: String(i === mine), style: `background:radial-gradient(circle at 35% 30%,${s.w},${s.c} 65%)` }))),
+        h('div', { className: 'skins fires', role: 'group', ariaLabel: w.fire }, starChip(), Game.FIRES.map((f, i) => { const shut = f.need > (st.stars ?? 0); return btn(svg(shut ? 'lock' : 'fire'), () => { st.fire = i; save(); Game.style(i, true); app.querySelectorAll('.fires button').forEach((b, k) => b.ariaPressed = String(k === i)); }, { disabled: shut, ariaLabel: shut ? `${w.stars}: ${f.need}` : `${w.fire} ${i + 1}`, ariaPressed: String(i === fireOf()), style: `background:linear-gradient(${FIRE_LOOK[i] || '#ffb347,#e8432c'})` }); }))),
       btn('▶ ' + w.start, start, { className: 'main' }), adultCard(game(), current(st))));
 }
 const palOf = g => ({ ...g.pet, stage: g.stage });
@@ -597,7 +613,8 @@ function flight(top, speech, island, arrive) {
   const caps = [['ArrowUp', 'up', 0], ['ArrowLeft', 'lf', -90], ['ArrowDown', 'dn', 180], ['ArrowRight', 'rt', 90]].map(([key, cls, deg]) => { const i = h('i', { className: cls }, svg('arrow')); i.firstChild.style.transform = `rotate(${deg}deg)`; return [key, i]; });
   Game.fly(island, arrive);
   show3('fly', h('div', { className: 'top' }, top), laptop && h('div', { className: 'keyhint', ariaHidden: 'true' }, caps.map(c => c[1])), stick, arrow,
-    h('div', { className: 'pads' }, btn([svg('fast'), w.fast, h('small', { 'data-pad': 'B' }, 'Enter')], () => Game.boost()), btn([svg('fire'), w.fire, h('small', { 'data-pad': 'A' }, 'Spacja')], () => Game.fire(), { className: 'fire' })));
+    h('div', { className: 'pads' }, btn([svg('trick'), w.trick, h('small', { 'data-pad': 'L' }, 'X')], () => Game.trick()), starChip(), btn([svg('fast'), w.fast, h('small', { 'data-pad': 'B' }, 'Enter')], () => Game.boost()), btn([svg('fire'), w.fire, h('small', { 'data-pad': 'A' }, 'Spacja')], e => { if (!e.detail) Game.fire(); }, { className: 'fire', oncontextmenu: e => e.preventDefault(),
+      onpointerdown: e => { e.currentTarget.setPointerCapture?.(e.pointerId); Game.hold('btn', true); }, onpointerup: () => Game.hold('btn', false), onpointercancel: () => Game.hold('btn', false) })));
   stick.hidden = laptop;
   Game.onKeys = keys => caps.forEach(([key, i]) => i.classList.toggle('on', !!keys[key]));
   Game.onStick = (x, y, dx, dy) => { stick.hidden = laptop && x == null; stick.className = x == null ? 'stick ghost' : 'stick'; stick.style.left = x == null ? '' : x + 'px'; stick.style.top = x == null ? '' : y + 'px'; stick.firstChild.style.transform = x == null ? '' : `translate(${dx * 42}px,${-dy * 42}px)`; };
@@ -606,34 +623,34 @@ function flight(top, speech, island, arrive) {
 }
 // Обычный путь: задание встроено в полёт. Экран с примером и цифрами включается в разделе «Взрослым».
 function gateLeg() {
-  const w = W(), n = ses.base + ses.i, t = nextTask(st, PLAN[ses.n][ses.i], ses.prev), box = h('div', { className: 'mid', style: 'top:calc(66px + env(safe-area-inset-top));pointer-events:none' }), first = ses.i === 0;
+  const w = W(), n = ses.base + ses.i, t = nextTask(st, PLAN[ses.n][ses.i], ses.prev), box = h('div', { className: 'mid', style: 'top:calc(66px + env(safe-area-inset-top));pointer-events:none' }), first = ses.i === 0, aim = n % 2 === 1, how = aim ? w.aim : w.gate;
   Game.progress(n); Game.pal(palOf(growth(n)));
   const line = tale(t, w), show = pic => box.replaceChildren(h('div', { className: 'basket' }, pic ? picture(t) : h('div', { className: 'nums' }, t.op === '?' ? `${t.a} ${icon} ➜ ${t.a + t.b} ${icon}` : `${t.a} ${icon} ${t.op === '-' ? '−' : '+'} ${t.b} ${icon}`)));
-  let r = 0;
+  let r = 0, guess = false; // guess — палил не выбирая: это не ответ, в статистику не идёт
   const close = (rec, r) => { if (rec) { record(st, t.id, r, today(), text(t)); if (!r) ses.rec.self++; if (t.target) { ses.rec.tn++; if (!r) ses.rec.ts++; } } ses.i++; ses.prev = { ...t, r }; save(); };
-  flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(`${line} ${w.gate}`), ibtn('pause', w.pause, () => sheet(null)))], first ? `${w.locked[Game.isDragon(n) ? 'dragon' : 'dino']} ${w.fly}` : '', isle(n), () => rescue(t, n));
+  flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(`${line} ${how}`), ibtn('pause', w.pause, () => sheet(null)))], first ? `${w.locked[Game.isDragon(n) ? 'dragon' : 'dino']} ${w.fly}` : '', isle(n), () => rescue(t, n));
   app.append(box);
   const pic = !t.target || t.pic;
-  Game.gates({ options: gateOptions(t), answer: t.ans, dots: pic, wait: first ? 5 : 3,
-    onPick: (_, right) => { if (right) { box.remove(); close(true, r); return auto(`${w.yes} ${fact(t, w)}`); } r = Math.min(2, r + 1); show(true); auto(`${w.again} ${line}`); },
+  Game.gates({ options: gateOptions(t), answer: t.ans, dots: pic, aim, next: Game.EVENTS[n % Game.EVENTS.length], wait: first ? 9 : 7,
+    onPick: (_, right, rash) => { if (rash) guess = true; if (right) { box.remove(); close(!guess || r > 0, r); return auto(`${w.yes} ${fact(t, w)}`); } if (!rash) r = Math.min(2, r + 1); show(true); auto(`${w.again} ${line}`); },
     onSkip: () => { box.remove(); close(false, 0); } });
-  Game.after(first ? 4.6 : 2.6, () => { if (!box.isConnected || r) return; show(pic); auto(first ? `${line} ${w.gate}` : line); });
+  Game.after(first ? 8 : 6, () => { if (!box.isConnected || r) return; show(pic); auto(first || aim ? `${line} ${how}` : line); });
 }
 // Малыша освобождает он сам кнопкой огня; если не нажмёт, дракон справится без него.
 function rescue(t, n) {
-  const w = W(); let done = false;
+  const w = W(); let done = false, hits = 0, at = 0; // три удара; после первого дракон, если нужно, закончит сам
   Game.task(t, { island: isle(n), kind: 'crystal', prize: n, pic: false });
   const go = () => { const on = () => ses.i < ses.n ? next() : finish(false); event(ses.base + ses.i) ? celebrate(ses.base + ses.i, on) : on(); };
   const later = (s, f) => Game.after(s, () => { if (mark.isConnected) f(); else if (app.querySelector('.sheet')) later(1, f); });
-  const fire = () => { if (done) return; done = true; Game.solve(); b.remove(); later(3.6, go); };
+  const fire = () => { if (done || Creatures.time.value - at < .35) return; at = Creatures.time.value; if (++hits < 3) { Game.crack(); const k = hits; return later(2.4, () => { if (hits === k) fire(); }); } done = true; Game.solve(); b.remove(); later(4.2, go); };
   const b = btn([svg('fire'), w.fire], fire, { className: 'main' }), mark = h('div', { className: 'foot' }, b);
-  show3('solve', h('div', { className: 'top' }, pips(ses.i, ses.n), ibtn('pause', w.pause, () => sheet(null))), mark); b.focus({ preventScroll: true }); later(5, fire);
+  show3('solve', h('div', { className: 'top' }, pips(ses.i, ses.n), ibtn('pause', w.pause, () => sheet(null))), mark); b.focus({ preventScroll: true }); later(5, () => { if (!hits) fire(); });
 }
 function leg() {
   if (st.ask !== 'keys') return gateLeg();
   const w = W(), n = ses.base + ses.i; Game.progress(n); Game.pal(palOf(growth(n)));
   const speech = (ses.i ? '' : w.locked[Game.isDragon(n) ? 'dragon' : 'dino'] + ' ') + w.fly;
-  const go = () => flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(speech), ibtn('pause', w.pause, () => sheet(null)))], speech, isle(n), ask);
+  const go = () => flight([pips(ses.i, ses.n), h('div', { className: 'row' }, say3(speech), ibtn('pause', w.pause, () => sheet(null)))], speech, isle(n), ask); Game.adventure(Game.EVENTS[n % Game.EVENTS.length]);
   go();
 }
 // Пауза поверх мира: всё замирает, ничего не теряется.

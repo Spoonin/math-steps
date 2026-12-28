@@ -24,6 +24,7 @@ const Creatures = (() => {
         float live = 1.;
         ${bloom ? `float bd = distance(vW.xz, uBloom.xy) + sin(vW.x * .6) * 1.5 + sin(vW.z * .7) * 1.5; live = smoothstep(uBloom.z, uBloom.z - 7., bd);
         float gray = dot(diffuseColor.rgb, vec3(.3, .55, .15)); diffuseColor.rgb = mix(vec3(.16, .19, .3) * (.55 + gray * 1.6), diffuseColor.rgb, live);` : ''}`)
+        .replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(3.));\n#include <opaque_fragment>') // огонь вплотную не слепит
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * vGlow * live;
         ${bloom ? 'totalEmissiveRadiance += vec3(1., .8, .35) * smoothstep(5., 0., abs(bd - uBloom.z + 3.)) * step(1., uBloom.z) * step(uBloom.z, 190.) * .7;' : ''}
         ${rim ? `totalEmissiveRadiance += vec3(.5, .72, 1.) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.) * ${rim.toFixed(2)};` : ''}`);
@@ -233,5 +234,8 @@ const Creatures = (() => {
   }
   const fishGeo = () => { const g = loft([[1, 0, .03, .05], [.75, 0, .2, .3], [.2, 0, .32, .52], [-.4, 0, .2, .32], [-.85, 0, .06, .1], [-1, 0, .02, .05]], { top: '#ff9a3d', belly: '#ffe9c4', steps: 3, seg: 12 }).toNonIndexed(); const f = [put(paint(new T.ConeGeometry(.42, .55, 3), '#ff6a3d'), 0, 0, -1.15, Math.PI / 2, 0, 0, [.25, 1, 1]), put(paint(new T.ConeGeometry(.25, .4, 4), '#ff6a3d'), 0, .55, .05, -.4, 0, 0, [.25, 1, 1])]; for (const s of [1, -1]) f.push(put(paint(new T.SphereGeometry(.12, 8, 8), '#ffffff'), s * .22, .13, .6), put(paint(new T.SphereGeometry(.075, 6, 6), '#111'), s * .3, .14, .65)); return merge([g, ...f]); };
 
-  return { mat, paint, put, merge, loft, horn, mesh, dragon, dino, egg, fishGeo, time, V, C, DINO };
+  const whaleGeo = () => { const g = loft([[11, .2, .1, .1], [10, .3, 2, 1.7], [7, .5, 3.6, 3.2], [2, .4, 4, 3.6], [-4, .5, 2.8, 2.5], [-9, 1.1, 1.1, 1], [-12, 1.8, .4, .35]], { top: '#2f78bd', belly: '#eaf8ff', spots: .12, steps: 5, seg: 22 }).toNonIndexed(), f = [put(horn(2.6, .9, 1.4, '#2768a6'), 0, 3, -4.4, -.5, 0, 0, [.35, 1, 1]), put(paint(new T.SphereGeometry(.5, 10, 8), '#1d4f86'), 0, 3.9, 4.5, 0, 0, 0, [1, .3, 1])];
+    for (const s of [1, -1]) f.push(put(paint(new T.SphereGeometry(2.6, 14, 8), '#2768a6'), s * 2.2, 1.9, -12.8, 0, s * .5, 0, [1, .14, .5]), put(paint(new T.SphereGeometry(2.4, 14, 8), '#2768a6'), s * 4.4, -1.4, 3, .2, s * -.6, s * -.55, [1, .16, .5]), put(paint(new T.SphereGeometry(.62, 14, 10), '#ffffff', .2), s * 3.25, .75, 7.3), put(paint(new T.SphereGeometry(.4, 10, 8), '#0d1420'), s * 3.62, .75, 7.5), put(paint(new T.SphereGeometry(.13, 6, 6), '#ffffff', 1), s * 3.9, .95, 7.7)); f.push(smile(3, .28, -.5, 7.4, '#1d4f86')); return merge([g, ...f]); };
+
+  return { whaleGeo, mat, paint, put, merge, loft, horn, mesh, dragon, dino, egg, fishGeo, time, V, C, DINO };
 })();
