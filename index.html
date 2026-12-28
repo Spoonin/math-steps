@@ -66,6 +66,7 @@ main.child{padding-top:8px}
 .d3 button:active{transform:translateY(4px);box-shadow:0 1px 0 #8ea6d6}
 .d3 button.main,.d3 .keys .ok{color:#3b2200;background:linear-gradient(#ffe37a,#ffb52e);box-shadow:0 6px 0 #c97a10,0 12px 24px #0a1c4066}
 .d3 button.main{font-size:34px;border-radius:26px;padding:12px 44px;line-height:1.1}
+.d3 button.free{font-size:28px;border-radius:26px;padding:10px 26px;line-height:1.1}
 .d3 button svg{width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor}
 .d3 h1{font-size:clamp(38px,8vw,76px);line-height:1;margin:0;letter-spacing:.5px;text-shadow:0 4px 0 #17346e,0 8px 26px #0a1c4099}
 .d3 .card{background:#fffffff2;color:#26332f;font:16px/1.4 system-ui,sans-serif;margin:0;padding:10px 14px}
@@ -74,7 +75,7 @@ main.child{padding-top:8px}
 .top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .mid{position:absolute;left:0;right:0;text-align:center}
 .pips{display:flex;gap:8px;padding:8px 12px;border-radius:99px;background:#0b1f4a88}.pips i{width:24px;height:24px;border-radius:50%;background:#ffffff40;box-shadow:inset 0 0 0 3px #ffffff80}.pips i.on{background:radial-gradient(circle at 35% 30%,#fffbe0,#ffc93d 60%,#f08a1a);box-shadow:0 0 14px #ffc93d}
-.foot{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center}
 .skins{display:flex;align-items:center;gap:8px;padding:8px;border-radius:99px;background:#0b1f4a77;max-width:100%;overflow-x:auto;pointer-events:auto}
 .skins button{flex:none;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 4px #ffffffb0;font-size:15px;color:#fff}.skins [aria-pressed=true]{box-shadow:inset 0 0 0 4px #fff,0 0 0 5px #ffc93d}
 .skins button:disabled{opacity:.75;filter:saturate(.35) brightness(.6)}
@@ -102,6 +103,7 @@ main.child{padding-top:8px}
 .d3 details.card{max-width:min(520px,94vw);max-height:44vh;overflow:auto;padding:4px 14px}.d3 summary{cursor:pointer;padding:6px 0}.d3 .card .row{gap:8px}
 @media(max-height:560px) and (orientation:landscape){.d3 h1{font-size:40px}.foot{gap:8px;padding-bottom:12px}.d3 button.main{font-size:26px;padding:8px 32px}.pads button{width:74px;height:74px}.pads .fire{width:90px;height:90px}.d3 .keys button{min-height:46px;font-size:28px}}
 @media(orientation:landscape){.dock{left:auto;width:min(340px,40vw);top:0;display:grid;align-content:center;padding:70px 14px 14px}.dock .keys{grid-template-columns:repeat(3,1fr);width:100%}.dock .keys .zero{grid-column:auto}.d3 .keys .ok{grid-column:span 3}.solve .mid{right:min(340px,40vw)}.solve .tally{left:calc(50% - min(170px,20vw))}.foot .picks{order:-1}}
+@media(max-height:460px) and (orientation:landscape){.title .mid,.title .grow{display:none}.skins{padding:5px}.skins button{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){.tally{animation-duration:.9s;translate:none}}
 </style>
 </head>
@@ -430,8 +432,8 @@ function fit() {
 addEventListener('resize', () => requestAnimationFrame(fit));
 // Геймпад и стрелки на экранах с кнопками: выбор переходит к ближайшей кнопке в нужную сторону.
 function command(c) {
-  const all = [...app.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetWidth && !b.closest('.adult') && b.lang !== 'ru'), cur = all.includes(document.activeElement) ? document.activeElement : null, press = l => all.find(b => b.ariaLabel === l)?.click();
-  if (c === 'pause') return app.querySelector('.sheet') ? app.querySelector('.main').click() : press(W().pause);
+  const all = [...app.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetWidth && !b.closest('.adult') && b.lang !== 'ru'), cur = all.includes(document.activeElement) ? document.activeElement : null, press = l => { const b = all.find(b => b.ariaLabel === l); b?.click(); return b; };
+  if (c === 'pause') return app.querySelector('.sheet') ? app.querySelector('.main').click() : press(W().pause) ?? press(W().home);
   if (c === 'listen') return press(W().listen);
   if (c === 'back') return press(W().erase);
   if (c === 'act' || c === 'ok' && !cur && Game.mode === 'task') return Game.act();
@@ -554,7 +556,7 @@ function adultCard(g, cur) {
     h('p', {}, `Сначала 2–5 минут игры без экрана («${g.name}»), потом «${W().start}».`), h('p', {}, g.how), cur && h('p', {}, `Числа: «${cur.name}». Подготовьте: ${cur.desk}`), cur && st.lang === 'pl' && h('p', {}, 'Скажите: ', h('b', { lang: 'pl' }, cur.pl)),
     h('div', { className: 'row center' },
       h('select', { ariaLabel: 'Игра на сегодня', onchange: e => { chosen = e.target.value; home(); app.querySelector('details')?.setAttribute('open', ''); } }, st.games.map(x => h('option', { value: x.id, selected: x === g }, x.name))),
-      btn('Просто полетать, без заданий', roam), btn('Отказался начинать', refuse)));
+      btn('Отказался начинать', refuse)));
 }
 const refuse = () => { ses = { ...newSession(), refused: true }; st.sessions.push(ses); save(); after(ses, W().later); };
 const fireOf = () => Game.FIRES[st.fire]?.need <= (st.stars ?? 0) ? st.fire : 0;
@@ -570,7 +572,7 @@ function home3() {
       h('div', { className: 'picks' }, h('div', { className: 'skins', role: 'group', ariaLabel: w.pick }, skins.map((s, i) => btn(s.need > got ? svg('lock') : '', () => { st.skin = i; save(); Game.skin(i); app.querySelectorAll('.skins:not(.fires) button').forEach((b, k) => b.ariaPressed = String(k === i)); },
         { disabled: s.need > got, ariaLabel: s.need > got ? String(s.need) : `${w.who.dragon} ${i + 1}`, ariaPressed: String(i === mine), style: `background:radial-gradient(circle at 35% 30%,${s.w},${s.c} 65%)` }))),
         h('div', { className: 'skins fires', role: 'group', ariaLabel: w.fire }, starChip(), Game.FIRES.map((f, i) => { const shut = f.need > (st.stars ?? 0); return btn(svg(shut ? 'lock' : 'fire'), () => { st.fire = i; save(); Game.style(i, true); app.querySelectorAll('.fires button').forEach((b, k) => b.ariaPressed = String(k === i)); }, { disabled: shut, ariaLabel: shut ? `${w.stars}: ${f.need}` : `${w.fire} ${i + 1}`, ariaPressed: String(i === fireOf()), style: `background:linear-gradient(${FIRE_LOOK[i] || '#ffb347,#e8432c'})` }); }))),
-      btn('▶ ' + w.start, start, { className: 'main' }), adultCard(game(), current(st))));
+      h('div', { className: 'row center' }, btn('▶ ' + w.start, start, { className: 'main' }), btn([svg('fire'), ' ' + w.free], roam, { className: 'free' })), adultCard(game(), current(st))));
 }
 const palOf = g => ({ ...g.pet, stage: g.stage });
 
